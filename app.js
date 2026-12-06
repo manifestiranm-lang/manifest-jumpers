@@ -381,6 +381,23 @@ POP.addEventListener("click", (e) => {
 POP.addEventListener("input", (e) => { if (e.target.matches("[data-q]") && P && P.kind === "dd") { POP.querySelector(".lst").innerHTML = ddList(P.def, e.target.value, P.cur); placePop(); } });
 
 /* ---------- events ---------- */
+// Phone photos are 2–5 MB; documents are read just as well at 1600 px, which keeps the cloud small.
+async function shrinkFile(f) {
+  if (!f || !/^image\/(jpeg|png|webp)$/.test(f.type) || f.__small) return f;
+  try {
+    const url = URL.createObjectURL(f); const im = new Image();
+    await new Promise((ok, bad) => { im.onload = ok; im.onerror = bad; im.src = url; });
+    URL.revokeObjectURL(url);
+    const k = Math.min(1, 1600 / Math.max(im.width, im.height));
+    if (k === 1 && f.size < 500000) return f;
+    const c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+    const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.8));
+    if (!blob || blob.size >= f.size) return f;
+    const out = new File([blob], String(f.name || "photo").replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" }); out.__small = true;
+    return out;
+  } catch (e) { return f; }
+}
 function setErr(msg) { const e = $("err"); e.textContent = msg || ""; e.style.display = msg ? "block" : "none"; if (msg) e.scrollIntoView({ block: "center", behavior: "smooth" }); }
 const fields = $("fields");
 fields.addEventListener("input", (ev) => {
@@ -481,6 +498,7 @@ $("form").addEventListener("submit", async (ev) => {
   const btn = $("send"); btn.disabled = true; btn.textContent = t("sending");
   try {
     const data = buildData(); if (!S.id) S.id = newId();
+    for (const k of Object.keys(S.files)) S.files[k] = await shrinkFile(S.files[k]);
     if (S.fix) { const up = Object.entries(S.files).filter(([k]) => docKinds().includes(k)).map(([kind, f]) => ({ kind, path: `${S.id}/r${Date.now()}-${kind}-${safeName(f.name)}`, mime: f.type, name: f.name, size: f.size })); const keep = S.fix.files.filter((m) => !up.some((u) => u.kind === m.kind)); const r = await fetch(`${cfg().url}/rest/v1/rpc/reg_resubmit`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify({ p_user: S.fix.user, p_pass: S.fix.pass, p_data: data, p_files: keep.concat(up) }) }); if (!r.ok) throw new Error("resubmit"); let failed2 = 0; for (const m of up) { const rr = await fetch(`${cfg().url}/storage/v1/object/registration-docs/${m.path}`, { method: "POST", headers: hdr({ "Content-Type": m.mime, "x-upsert": "true" }), body: S.files[m.kind] }); if (!rr.ok) failed2++; } if (failed2) { setErr(t("failFiles")); btn.disabled = false; btn.textContent = t("fixSend"); return; } $("form").style.display = "none"; const d2 = $("done"); d2.style.display = "block"; d2.innerHTML = `<div style="font-size:48px">🪂</div><h2>${t("doneTitle")}</h2><p>${t("doneText")}</p>`; window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     const metas = Object.entries(S.files).filter(([k]) => docKinds().includes(k)).map(([kind, f]) => ({ kind, path: `${S.id}/${kind}-${safeName(f.name)}`, mime: f.type, name: f.name, size: f.size }));
     if (!S.saved) {
