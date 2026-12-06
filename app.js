@@ -101,7 +101,7 @@ const LBL = {
   cntOwn: ["پرش با این کنوپی نمی‌تواند از کل پرش‌ها بیشتر باشد", "Jumps on this canopy cannot exceed total lifetime jumps"],
   dup: ["این کد ملی / شماره‌ی پاسپورت قبلاً ثبت‌نام شده است. اگر اشتباهی رخ داده، با مسئول Manifest تماس بگیرید.", "This national ID / passport number is already registered. If this is a mistake, contact the Manifest staff."],
   fail: ["ارسال انجام نشد. اینترنت را بررسی کنید و دوباره امتحان کنید.", "Could not send. Check your internet and try again."], failFiles: ["اطلاعات ثبت شد ولی بارگذاری بعضی مدارک انجام نشد. دوباره دکمه‌ی ارسال را بزنید.", "Your details were saved, but some documents did not upload. Press send again."],
-  doneTitle: ["ثبت‌نام شما ارسال شد", "Your registration was sent"], doneText: ["اطلاعات شما برای بررسی ارسال شد. بعد از تأیید مسئول، حساب شما فعال می‌شود. این کد پیگیری را نگه دارید:", "Your details were sent for review. Your account is activated once the staff approves it. Keep this reference code:"], doneUser: ["نام کاربری شما:", "Your username:"], again: ["ثبت‌نام جدید", "New registration"],
+  doneTitle: ["ثبت‌نام شما ارسال شد", "Your registration was sent"], doneText: ["اطلاعات شما برای بررسی ارسال شد. بعد از بررسی مسئول، نتیجه (تأیید، یا مواردی که باید اصلاح شوند) به ایمیل شما فرستاده می‌شود. این کد پیگیری را نگه دارید:", "Your details were sent for review. The result (approved, or what needs fixing) will be emailed to you. Keep this reference code:"], doneUser: ["نام کاربری شما:", "Your username:"], again: ["ثبت‌نام جدید", "New registration"], badDz: ["این دراپ‌زون پیدا نشد. صفحه را دوباره باز کنید و دراپ‌زون را انتخاب کنید.", "This drop zone was not found. Reload the page and choose the drop zone again."], busy: ["الان درخواست‌های زیادی رسیده است. چند دقیقهٔ دیگر دوباره بفرستید.", "Too many requests right now. Please try again in a few minutes."],
 };
 const t = (k) => (LBL[k] ? LBL[k][L === "fa" ? 0 : 1] : k);
 
@@ -485,7 +485,7 @@ $("form").addEventListener("submit", async (ev) => {
     const metas = Object.entries(S.files).filter(([k]) => docKinds().includes(k)).map(([kind, f]) => ({ kind, path: `${S.id}/${kind}-${safeName(f.name)}`, mime: f.type, name: f.name, size: f.size }));
     if (!S.saved) {
       const r = await fetch(`${cfg().url}/rest/v1/rpc/submit_registration`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify({ p_id: S.id, p_lang: L, p_data: data, p_files: metas, p_password: val("password"), p_dz: S.dz || null }) });
-      if (!r.ok) { let m = ""; try { m = (await r.json()).message || ""; } catch (e) { /* ignore */ } if (/duplicate_username/.test(m)) { S.id = null; setErr(t("dup")); btn.disabled = false; btn.textContent = t("send"); return; } throw new Error("save " + r.status + " " + m); }
+      if (!r.ok) { let m = ""; try { m = (await r.json()).message || ""; } catch (e) { /* ignore */ } if (/bad_dz|busy/.test(m)) { setErr(t(/bad_dz/.test(m) ? "badDz" : "busy")); btn.disabled = false; btn.textContent = t("send"); return; } if (/duplicate_username/.test(m)) { S.id = null; setErr(t("dup")); btn.disabled = false; btn.textContent = t("send"); return; } throw new Error("save " + r.status + " " + m); }
       S.saved = true;
     }
     btn.textContent = t("uploading");

@@ -54,10 +54,10 @@
     f_profile: ["مشخصات", "Profile"], f_cred: ["مدارک و عضویت", "License & membership"], f_rig: ["تجهیزات", "Equipment"], f_med: ["پزشکی و بیمه", "Medical & insurance"], f_emg: ["تماس اضطراری", "Emergency contact"], f_docs: ["مدارک من", "My documents"],
     back: ["بازگشت", "Back"],
     remember: ["مرا به خاطر بسپار", "Remember me"], forgot: ["رمز را فراموش کرده‌اید؟", "Forgot password?"], f_pw: ["تغییر رمز", "Change password"],
-    forgot_phone: ["شمارهٔ موبایلی که هنگام ثبت‌نام وارد کرده‌اید", "Mobile number you used when registering"], forgot_bad: ["اطلاعات با ثبت‌نام شما نمی‌خواند.", "These details do not match your registration."],
+    forgot_phone: ["شمارهٔ موبایلی که هنگام ثبت‌نام وارد کرده‌اید", "Mobile number you used when registering"], forgot_sent: ["اگر نام کاربری و شمارهٔ موبایل با ثبت‌نام شما بخواند، یک رمز موقت به ایمیلی که هنگام ثبت‌نام وارد کرده‌اید فرستاده شد. صندوق ایمیل و پوشهٔ هرزنامه را ببینید. اگر ایمیلی ثبت نکرده‌اید، با دراپ‌زون تماس بگیرید.", "If the username and mobile number match your registration, a temporary password was sent to the email you registered with. Check your inbox and spam folder. If you did not give an email, contact the drop zone."], forgot_bad: ["اطلاعات با ثبت‌نام شما نمی‌خواند.", "These details do not match your registration."],
     code_h: ["رمز موقت شما", "Your temporary password"], code_note: ["با همین رمز وارد شوید؛ بعد از ورود باید رمز جدید انتخاب کنید. تا آن موقع رمز قبلی شما هم کار می‌کند. این رمز ۲۴ ساعت اعتبار دارد.", "Sign in with it, then you will choose a new password. Until then your old password still works. It is valid for 24 hours."],
     must_h: ["لطفاً رمز جدید خود را انتخاب کنید", "Please choose your new password"], locked2: ["تلاش‌های زیاد. بعداً دوباره امتحان کنید.", "Too many attempts. Try again later."],
-    forgot_t: ["بازیابی رمز", "Password recovery"], forgot_h: ["نام کاربری و شمارهٔ موبایل ثبت‌نامتان را وارد کنید تا رمز موقت بگیرید.", "Enter your username and registered mobile number to get a temporary password."],
+    forgot_t: ["بازیابی رمز", "Password recovery"], forgot_h: ["نام کاربری و شمارهٔ موبایل ثبت‌نامتان را وارد کنید تا رمز موقت به ایمیلتان فرستاده شود.", "Enter your username and registered mobile number; a temporary password will be emailed to you."],
     forgot_ok: ["درخواست ارسال شد. مسئول رمز جدید را به شما اطلاع می‌دهد.", "Request sent. The staff will give you a new password."], send_req: ["ارسال درخواست", "Send request"], to_login: ["بازگشت به ورود", "Back to sign in"],
     pw_old: ["رمز فعلی", "Current password"], pw_new: ["رمز جدید (حداقل ۶ حرف)", "New password (min. 6 characters)"], pw_new2: ["تکرار رمز جدید", "Repeat new password"], pw_save: ["ذخیره رمز", "Save password"],
     pw_done: ["رمز شما تغییر کرد.", "Your password was changed."], pw_short: ["رمز جدید باید حداقل ۶ حرف باشد.", "New password must be at least 6 characters."], pw_mismatch: ["دو رمز جدید یکسان نیستند.", "The new passwords do not match."], pw_bad: ["رمز فعلی درست نیست.", "Current password is wrong."],
@@ -456,7 +456,7 @@
   }
   function viewForgot() {
     var body;
-    if (S.forgotCode) body = '<p class="sub">' + tx("code_h") + '</p><div class="count" style="text-align:center;margin:6px 0 10px;font-size:34px">' + esc(S.forgotCode) + '</div><p class="muted" style="text-align:center">' + tx("code_note") + '</p>';
+    if (S.forgotSent) body = '<p class="sub" style="text-align:center">' + tx("forgot_sent") + '</p>'; else if (S.forgotCode) body = '<p class="sub">' + tx("code_h") + '</p><div class="count" style="text-align:center;margin:6px 0 10px;font-size:34px">' + esc(S.forgotCode) + '</div><p class="muted" style="text-align:center">' + tx("code_note") + '</p>';
     else body = '<p class="sub">' + tx("forgot_h") + '</p><label class="fld"><span>' + tx("user") + '</span><input id="fu" class="ltr" autocapitalize="off" spellcheck="false"></label><label class="fld"><span>' + tx("forgot_phone") + '</span><input id="fp" class="ltr" type="tel" inputmode="tel"></label><div class="err" role="alert">' + esc(S.err) + '</div><button class="btn pri" type="submit"' + (S.busy ? " disabled" : "") + '>' + tx("send_req") + '</button>';
     return '<div class="login"><form class="login-card" id="ff" autocomplete="off"><img class="logo" src="logo.png" alt=""><h1>' + tx("forgot_t") + '</h1>' + body +
       '<div class="linkrow"><a href="#" data-act="tologin">' + tx("to_login") + '</a>' + langSwitch() + '</div></form></div>';
@@ -1482,7 +1482,7 @@
     if (t.dataset.folder) { S.view = t.dataset.folder; S.anim = true; S.err = ""; S.edit = null; if (S.view === "f_log") refreshLog().then(render); render(); return toTop(); }
     var a = t.dataset.act;
     if (a && handleAct(a, t, ev)) return;
-    if (a === "forgot") { ev.preventDefault(); S.mode = "forgot"; S.err = ""; S.forgotCode = ""; render(); } else if (a === "tologin") { ev.preventDefault(); S.mode = ""; S.err = ""; render(); } else if (a === "back") { S.view = ""; S.edit = null; render(); } else if (a === "logout") signOut(); else if (a === "notif") askNotif();
+    if (a === "forgot") { ev.preventDefault(); S.mode = "forgot"; S.err = ""; S.forgotCode = ""; S.forgotSent = false; render(); } else if (a === "tologin") { ev.preventDefault(); S.mode = ""; S.err = ""; render(); } else if (a === "back") { S.view = ""; S.edit = null; render(); } else if (a === "logout") signOut(); else if (a === "notif") askNotif();
   });
   document.addEventListener("submit", function (ev) {
     ev.preventDefault();
@@ -1491,7 +1491,7 @@
       var fu = document.getElementById("fu").value.replace(/[۰-۹]/g, function (d) { return FAD.indexOf(d); }).trim(), fp = document.getElementById("fp").value;
       if (!fu || !fp) { S.err = tx("fill"); return render(); }
       S.busy = true; S.err = ""; render();
-      rpc("jumper_forgot", { p_user: fu, p_phone: fp }).then(function (r) { S.busy = false; if (r && r.ok) S.forgotCode = r.code; else S.err = tx("forgot_bad"); render(); }).catch(function (e) { S.busy = false; S.err = /locked/.test(e.code || "") ? tx("locked2") : tx("net"); render(); });
+      fetch(CFG.url + "/functions/v1/jumper-forgot", { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify({ user: fu, phone: fp }) }).then(function (r) { S.busy = false; if (r.ok) S.forgotSent = true; else S.err = r.status === 429 ? tx("locked2") : tx("fail"); render(); }, function () { S.busy = false; S.err = tx("net"); render(); });
     } else if (ev.target.id === "pf") {
       var po = document.getElementById("po").value, pn = document.getElementById("pn").value, pn2 = document.getElementById("pn2").value;
       if (pn.length < 6) { S.err = tx("pw_short"); return render(); }
