@@ -10,6 +10,8 @@ const FAD = "۰۱۲۳۴۵۶۷۸۹", ARD = "٠١٢٣٤٥٦٧٨٩";
 const toLatin = (s) => String(s == null ? "" : s).replace(/[۰-۹]/g, (d) => FAD.indexOf(d)).replace(/[٠-٩]/g, (d) => ARD.indexOf(d));
 const toFa = (s) => String(s == null ? "" : s).replace(/\d/g, (d) => FAD[+d]);
 const shown = (s) => (L === "fa" ? toFa(s) : String(s == null ? "" : s));
+/* Document numbers stay in Latin digits, as printed on the document */
+const LATIN_KEYS = /^(passportNumber|licenseNumber|membershipNumber|insurancePolicyNumber)$/;
 const idiv = (a, b) => Math.floor(a / b);
 function j2g(jy, jm, jd) {
   jy += 1595; let days = -355668 + 365 * jy + idiv(jy, 33) * 8 + idiv((jy % 33) + 3, 4) + jd + (jm < 7 ? (jm - 1) * 31 : (jm - 7) * 30 + 186);
@@ -56,7 +58,7 @@ const LBL = {
   fixTitle: ["اصلاح ثبت‌نام", "Fix my registration"], fixUser: ["نام کاربری (کد ملی / پاسپورت)", "Username (national ID / passport)"], fixPass: ["رمز ورود", "Password"], fixGo: ["نمایش فرم برای اصلاح", "Show my form"],
   fixBad: ["نام کاربری یا رمز درست نیست، یا فرم شما برای اصلاح برگشت داده نشده است.", "Wrong username or password, or your form was not sent back."], fixIntro: ["مسئول موارد زیر را برای اصلاح علامت زده است. فقط همین موارد را درست کنید و دوباره ارسال کنید:", "The staff flagged the items below. Fix them and send again:"],
   fixNote: ["توضیح مسئول", "Staff note"], fixReup: ["این مدرک را دوباره بارگذاری کنید.", "Upload this file again."], fixSend: ["ارسال اصلاحیه", "Send corrections"],
-  password: ["رمز ورود (دلخواه)", "Password (your choice)"], password2: ["تکرار رمز ورود", "Repeat password"], passHint: ["حداقل ۶ نویسه. هرکس رمز را خودش انتخاب می‌کند و هیچ‌کس نمی‌تواند آن را ببیند.", "At least 6 characters. You choose it yourself and nobody can read it."],
+  password: ["رمز ورود (به انتخاب خودتان)", "Password (your choice)"], password2: ["تکرار رمز ورود", "Repeat password"], passHint: ["حداقل ۶ نویسه. هرکس رمز را خودش انتخاب می‌کند و هیچ‌کس نمی‌تواند آن را ببیند.", "At least 6 characters. You choose it yourself and nobody can read it."],
   firstFa: ["نام (فارسی)", "First name (Persian)"], lastFa: ["نام خانوادگی (فارسی)", "Last name (Persian)"], fatherFa: ["نام پدر (فارسی)", "Father's name (Persian)"],
   firstEn: ["نام (انگلیسی)", "First name (English)"], lastEn: ["نام خانوادگی (انگلیسی)", "Last name (English)"], fatherEn: ["نام پدر (انگلیسی)", "Father's name (English)"],
   birthDate: ["تاریخ تولد", "Date of birth"], age: ["سن (خودکار)", "Age (auto)"], gender: ["جنسیت", "Gender"], bloodType: ["گروه خونی", "Blood type"],
@@ -159,7 +161,7 @@ const DD = {}; // dropdown definitions for the current render
 const vis = (o) => (o && o.vis ? ` data-vis="${o.vis}"` : "");
 function IN(k, o) {
   o = o || {}; const bad = S.bad.has(k) ? " bad" : ""; const m = o.m || (NUMERIC.has(k) ? "int" : "");
-  const v = m || (k !== "email" && !/^password/.test(k)) ? shown(val(k)) : val(k);
+  const v = LATIN_KEYS.test(k) ? toLatin(String(val(k))) : m || (k !== "email" && !/^password/.test(k)) ? shown(val(k)) : val(k);
   return `<label class="f${o.full ? " full" : ""}"${vis(o)}><span class="l${o.req ? " req" : ""}">${t(o.label || k)}</span><input type="${o.type || "text"}" data-k="${k}" data-m="${m}" class="${(o.ltr || m ? "ltr" : "") + bad}"${m ? ' inputmode="numeric"' : ""} value="${esc(v)}" autocomplete="${o.ac || "off"}"><small class="fe" id="fe-${k}"></small>${o.hint ? `<small class="hint">${t(o.hint)}</small>` : ""}</label>`;
 }
 function TA(k, o) { return `<label class="f full"><span class="l">${t(k)}</span><textarea data-k="${k}">${esc(val(k))}</textarea></label>`; }
@@ -191,7 +193,7 @@ function render() {
   let h = "";
   h += SEC("🔐", "sec_account", `<span class="l" style="display:block;font-size:13.5px;color:#d5ddcb;margin-bottom:6px">${t("nationalityType")}</span>${SEG("nationalityType", OPT.nationalityType)}<div class="grid">${iran ? IN("nationalId", { req: 1, ltr: 1, m: "id" }) : IN("passportNumber", { req: 1, ltr: 1, m: "upper" }) + IN("nationalityCountry", { req: 1 })}</div>
     <div class="userbox">${t("userIs")} <b id="ub">—</b><small class="hint" style="margin:0">${t("userHint")}</small></div>
-    <div class="grid">${IN("password", { req: 1, type: "password", ltr: 1, ac: "new-password", m: "" })}${IN("password2", { req: 1, type: "password", ltr: 1, ac: "new-password", m: "" })}</div><small class="hint" style="margin:-6px 0 12px">${t("passHint")}</small>`);
+    <div class="grid">${IN("password", { req: 1, type: "password", ltr: 1, ac: "new-password", m: "" })}${IN("password2", { req: 1, type: "password", ltr: 1, ac: "new-password", m: "" })}</div><small class="hint" style="margin:-6px 0 12px">${t("passHint")}</small>${S.dzList.length ? `<div class="grid">${DDC("dz", { req: 1, opts: S.dzList.map((d) => [d.id, d.name || d.id, d.name || d.id]) })}</div>` : ""}`);
   h += SEC("👤", "sec_personal", `<div class="grid">${IN("firstFa", { req: 1 })}${IN("lastFa", { req: 1 })}${IN("fatherFa", { req: 1 })}${IN("firstEn", { req: 1, ltr: 1 })}${IN("lastEn", { req: 1, ltr: 1 })}${IN("fatherEn", { req: 1, ltr: 1 })}
     ${DDC("gender", { req: 1, opts: OPT.gender })}${DATE("birthDate", { req: 1 })}${RO("age", "age")}${DDC("bloodType", { req: 1, opts: OPT.blood })}
     ${IN("phone", { req: 1, type: "tel", ltr: 1, m: "tel", ac: "tel" })}${IN("email", { type: "email", ltr: 1, ac: "email", m: "" })}${IN("heightCm", { req: 1 })}${IN("weightKg", { req: 1 })}${RO("bmi", "bmi")}</div>`);
@@ -407,7 +409,7 @@ fields.addEventListener("input", (ev) => {
   let v = el.value; const m = el.dataset.m;
   if (m === "int") v = toLatin(v).replace(/\D/g, ""); else if (m === "dec") v = toLatin(v).replace(/[^\d.]/g, ""); else if (m === "id") v = toLatin(v).replace(/\D/g, "").slice(0, 10); else if (m === "tel") v = toLatin(v).replace(/[^\d+]/g, ""); else if (m === "upper") v = toLatin(v).toUpperCase();
   if (m && m !== "upper") el.value = shown(v); else if (m === "upper") el.value = v;
-  else if (k !== "email" && !/^password/.test(k) && L === "fa") { const lat = toLatin(v); v = lat; const shownV = shown(lat); if (el.value !== shownV) { const pos = el.selectionStart; el.value = shownV; try { el.setSelectionRange(pos, pos); } catch (_) {} } }
+  else if (LATIN_KEYS.test(k)) { const lat = toLatin(v); v = lat; if (el.value !== lat) { const pos = el.selectionStart; el.value = lat; try { el.setSelectionRange(pos, pos); } catch (_) {} } } else if (k !== "email" && !/^password/.test(k) && L === "fa") { const lat = toLatin(v); v = lat; const shownV = shown(lat); if (el.value !== shownV) { const pos = el.selectionStart; el.value = shownV; try { el.setSelectionRange(pos, pos); } catch (_) {} } }
   S.v[k] = v; S.bad.delete(k); el.classList.remove("bad");
   if (/^insurance/.test(k)) refreshDocs();
   if (k === "totalJumps" && /^\d+$/.test(v)) S.v.isWingsuitPilot = Number(v) >= 200;
@@ -453,6 +455,7 @@ function validate() {
   if (val("password") !== val("password2")) { P_.push(t("passDiff")); S.bad.add("password2"); }
   ["firstFa", "lastFa", "fatherFa", "firstEn", "lastEn", "fatherEn", "gender", "bloodType", "birthDate", "phone", "heightCm", "weightKg", "emergencyNameFa", "emergencyNameEn", "emergencyPhone", "emergencyRelation"].forEach(need);
   if (val("email") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(val("email")).trim())) { P_.push(`${t("email")}: ${t("emailBad")}`); S.bad.add("email"); }
+  if (S.dzList.length && !val("dz")) { P_.push(t("dzNeed")); S.bad.add("dz"); }
   if (!c) { P_.push(`${t("skydiverCategory")}: ${t("required")}`); } else {
     if (c === "Student") need("studentTraining"); if (c === "Tandem Passenger") need("tandemPurpose");
     if (c === "Skydiver" && val("licenseType") === "E" && val("organization") !== "APF (Australia)") { P_.push(t("licE")); S.bad.add("licenseType"); }
@@ -499,10 +502,10 @@ $("form").addEventListener("submit", async (ev) => {
   try {
     const data = buildData(); if (!S.id) S.id = newId();
     for (const k of Object.keys(S.files)) S.files[k] = await shrinkFile(S.files[k]);
-    if (S.fix) { const up = Object.entries(S.files).filter(([k]) => docKinds().includes(k)).map(([kind, f]) => ({ kind, path: `${S.id}/r${Date.now()}-${kind}-${safeName(f.name)}`, mime: f.type, name: f.name, size: f.size })); const keep = S.fix.files.filter((m) => !up.some((u) => u.kind === m.kind)); const r = await fetch(`${cfg().url}/rest/v1/rpc/reg_resubmit`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify({ p_user: S.fix.user, p_pass: S.fix.pass, p_data: data, p_files: keep.concat(up) }) }); if (!r.ok) throw new Error("resubmit"); let failed2 = 0; for (const m of up) { const rr = await fetch(`${cfg().url}/storage/v1/object/registration-docs/${m.path}`, { method: "POST", headers: hdr({ "Content-Type": m.mime, "x-upsert": "true" }), body: S.files[m.kind] }); if (!rr.ok) failed2++; } if (failed2) { setErr(t("failFiles")); btn.disabled = false; btn.textContent = t("fixSend"); return; } $("form").style.display = "none"; const d2 = $("done"); d2.style.display = "block"; d2.innerHTML = `<div style="font-size:48px">🪂</div><h2>${t("doneTitle")}</h2><p>${t("doneText")}</p>`; window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    if (S.fix) { const up = Object.entries(S.files).filter(([k]) => docKinds().includes(k)).map(([kind, f]) => ({ kind, path: `${S.id}/r${Date.now()}-${kind}-${safeName(f.name)}`, mime: f.type, name: f.name, size: f.size })); const keep = S.fix.files.filter((m) => !up.some((u) => u.kind === m.kind)); const r = await fetch(`${cfg().url}/rest/v1/rpc/reg_resubmit`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify({ p_user: S.fix.user, p_pass: S.fix.pass, p_data: data, p_files: keep.concat(up) }) }); if (!r.ok) throw new Error("resubmit"); let failed2 = 0; for (const m of up) { const rr = await fetch(`${cfg().url}/storage/v1/object/registration-docs/${m.path}`, { method: "POST", headers: hdr({ "Content-Type": m.mime, "x-upsert": "false" }), body: S.files[m.kind] }); if (!rr.ok) failed2++; } if (failed2) { setErr(t("failFiles")); btn.disabled = false; btn.textContent = t("fixSend"); return; } $("form").style.display = "none"; $("intro").style.display = "none"; const d2 = $("done"); d2.style.display = "block"; d2.innerHTML = `<div class="done-ok" aria-hidden="true"><svg viewBox="0 0 96 96" width="96" height="96"><circle cx="48" cy="48" r="44" fill="#2a7a56" stroke="#44c592" stroke-width="4"/><path d="M28 50 L42 64 L69 34" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>${t("doneTitle")}</h2><p>${t("doneText")}</p><div class="ref">${String(S.id || "").slice(0, 8).toUpperCase()}</div>`; window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     const metas = Object.entries(S.files).filter(([k]) => docKinds().includes(k)).map(([kind, f]) => ({ kind, path: `${S.id}/${kind}-${safeName(f.name)}`, mime: f.type, name: f.name, size: f.size }));
     if (!S.saved) {
-      const r = await fetch(`${cfg().url}/rest/v1/rpc/submit_registration`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify({ p_id: S.id, p_lang: L, p_data: data, p_files: metas, p_password: val("password"), p_dz: S.dz || null }) });
+      const r = await fetch(`${cfg().url}/rest/v1/rpc/submit_registration`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify({ p_id: S.id, p_lang: L, p_data: data, p_files: metas, p_password: val("password"), p_dz: val("dz") || S.dz || null }) });
       if (!r.ok) { let m = ""; try { m = (await r.json()).message || ""; } catch (e) { /* ignore */ } if (/bad_dz|busy/.test(m)) { setErr(t(/bad_dz/.test(m) ? "badDz" : "busy")); btn.disabled = false; btn.textContent = t("send"); return; } if (/duplicate_username/.test(m)) { S.id = null; setErr(t("dup")); btn.disabled = false; btn.textContent = t("send"); return; } throw new Error("save " + r.status + " " + m); }
       S.saved = true;
     }
@@ -510,12 +513,13 @@ $("form").addEventListener("submit", async (ev) => {
     let failed = 0;
     for (const m of metas) {
       const f = S.files[m.kind];
-      const r = await fetch(`${cfg().url}/storage/v1/object/registration-docs/${m.path}`, { method: "POST", headers: hdr({ "Content-Type": m.mime, "x-upsert": "true" }), body: f });
-      if (!r.ok) failed++;
+      // No overwrite (anonymous visitors may only add files). Already there from an earlier try = fine.
+      const r = await fetch(`${cfg().url}/storage/v1/object/registration-docs/${m.path}`, { method: "POST", headers: hdr({ "Content-Type": m.mime, "x-upsert": "false" }), body: f });
+      if (!r.ok) { const txt = await r.text().catch(() => ""); if (!/duplicate|already exists|409/i.test(txt)) failed++; }
     }
     if (failed) { setErr(t("failFiles")); btn.disabled = false; btn.textContent = t("send"); return; }
-    $("form").style.display = "none"; const d = $("done"); d.style.display = "block";
-    d.innerHTML = `<div style="font-size:48px">🪂</div><h2>${t("doneTitle")}</h2><p>${t("doneText")}</p><div class="ref">${S.id.slice(0, 8).toUpperCase()}</div><p class="sub">${t("doneUser")} <b dir="ltr">${esc(shown(username()))}</b></p><button class="submit" type="button" id="again" style="max-width:320px">${t("again")}</button>`;
+    $("form").style.display = "none"; $("intro").style.display = "none"; const d = $("done"); d.style.display = "block";
+    d.innerHTML = `<div class="done-ok" aria-hidden="true"><svg viewBox="0 0 96 96" width="96" height="96"><circle cx="48" cy="48" r="44" fill="#2a7a56" stroke="#44c592" stroke-width="4"/><path d="M28 50 L42 64 L69 34" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>${t("doneTitle")}</h2><p>${t("doneText")}</p><div class="ref">${S.id.slice(0, 8).toUpperCase()}</div><p class="sub">${t("doneUser")} <b dir="ltr">${esc(shown(username()))}</b></p><button class="submit" type="button" id="again" style="max-width:320px">${t("again")}</button>`;
     $("again").addEventListener("click", () => location.reload());
     window.scrollTo({ top: 0, behavior: "smooth" });
   } catch (e) { console.error(e); setErr(t("fail")); btn.disabled = false; btn.textContent = t("send"); }
@@ -534,11 +538,11 @@ function fixMarks() {
   const box = $("intro"); box.innerHTML = `<b>${t("fixIntro")}</b><ul style="margin:8px 0 0;padding-inline-start:20px">${lab.map(([a, b]) => `<li><b>${esc(a)}</b>: ${esc(b)}</li>`).join("")}</ul>${S.fix.fixes.note ? `<p><b>${t("fixNote")}:</b> ${esc(S.fix.fixes.note)}</p>` : ""}`;
 }
 { const _r = render; render = function () { _r(); fixMarks(); }; }
-fetch(`${cfg().url}/rest/v1/rpc/reg_dropzones`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: "{}" }).then((r) => r.json()).then((l) => { if (Array.isArray(l)) { S.dzList = l; if (!FIX) render(); } }).catch(() => {});
+fetch(`${cfg().url}/rest/v1/rpc/reg_dropzones`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: "{}" }).then((r) => r.json()).then((l) => { if (Array.isArray(l)) { S.dzList = l; if (l.length === 1 && !S.v.dz) S.v.dz = l[0].id; if (!FIX) render(); } }).catch(() => {});
 if (FIX) {
   $("form").style.display = "none";
   const box = document.createElement("div"); box.className = "note-card"; box.id = "fixbox";
-  box.innerHTML = `<h2 style="margin:0 0 8px">${t("fixTitle")}</h2><label class="f full"><span class="l">${t("fixUser")}</span><input id="fxu" class="ltr" autocapitalize="off" autocomplete="username"></label><label class="f full"><span class="l">${t("fixPass")}</span><input id="fxp" type="password" class="ltr" autocomplete="current-password"></label><div class="err" id="fxe" style="display:none"></div><button class="submit" id="fxg" type="button">${t("fixGo")}</button>`;
+  box.innerHTML = `<h2 style="margin:0 0 8px">${t("fixTitle")}</h2><label class="f full"><span class="l">${t("fixUser")}</span><input id="fxu" type="text" class="ltr" autocapitalize="off" autocomplete="username"></label><label class="f full"><span class="l">${t("fixPass")}</span><input id="fxp" type="password" class="ltr" autocomplete="current-password"></label><div class="err" id="fxe" style="display:none"></div><button class="submit" id="fxg" type="button">${t("fixGo")}</button>`;
   $("form").parentNode.insertBefore(box, $("form"));
   $("fxg").addEventListener("click", async () => {
     const u = toLatin($("fxu").value).trim(), p = $("fxp").value, e = $("fxe"); e.style.display = "none";
@@ -546,10 +550,12 @@ if (FIX) {
       const r = await fetch(`${cfg().url}/rest/v1/rpc/reg_fetch`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify({ p_user: u, p_pass: p }) });
       if (!r.ok) throw new Error("bad");
       const j = await r.json();
-      Object.assign(S.v, j.data); S.v.password = p; S.v.password2 = p; S.id = j.id; S.saved = true; S.dz = j.dz || ""; S.fix = { user: u, pass: p, files: j.files || [], fixes: j.fixes || {} };
+      Object.assign(S.v, j.data); S.v.password = p; S.v.password2 = p; S.id = j.id; S.saved = true; S.dz = j.dz || ""; S.v.dz = S.dz; S.fix = { user: u, pass: p, files: j.files || [], fixes: j.fixes || {} };
       if (j.lang === "fa" || j.lang === "en") L = j.lang;
       box.remove(); $("form").style.display = ""; $("send").textContent = t("fixSend"); render();
     } catch (x) { e.textContent = t("fixBad"); e.style.display = "block"; }
   });
+  // Came from the sign-in page with a sent-back registration: open the correction form straight away.
+  try { const k = JSON.parse(sessionStorage.getItem("manifest.fix") || "null"); sessionStorage.removeItem("manifest.fix"); if (k && k.u && k.p) { $("fxu").value = k.u; $("fxp").value = k.p; $("fxg").click(); } } catch (x) { /* ignore */ }
 }
 render();

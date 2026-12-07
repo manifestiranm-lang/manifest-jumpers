@@ -25,7 +25,7 @@
     sm_edit: ["ویرایش پرش من", "Edit my jump"], sm_team: ["تیم", "Team"], sm_newteam: ["＋ تیم جدید", "＋ New team"], sm_pick: ["هم‌گروهی‌ها (چک‌این‌شده‌ها)", "Team members (checked in)"], sm_people: ["نفر", "people"], sm_delteam: ["حذف این تیم", "Delete this team"],
     sm_done: ["به لود {n} اضافه شدید ✓", "You were added to load {n} ✓"], sm_done2: ["ترتیب خروج (Exit order) خود را بررسی کنید.", "Check your exit order."], sm_done_e: ["پرش شما در لود {n} تغییر کرد ✓", "Your jump on load {n} was updated ✓"], sm_ord: ["ترتیب خروج شما:", "Your exit order:"],
     sm_save: ["ثبت تغییر", "Save changes"],
-    sm_ci_on_h: ["امروز چک‌این شده‌اید", "You are checked in today"], sm_ci_off_h: ["برای ثبت خود در لود، اول چک‌این کنید", "Check in to add yourself to a load"],
+    sm_ci_on_h: ["امروز چک‌این شده‌اید", "You are checked in today"], sm_ci_off_h: ["برای ثبت خود در لود، اول چک‌این کنید", "Check in to join a load"],
     sm_add: ["ثبت من در این لود", "Add me to this load"], sm_rem: ["حذف من از این لود", "Remove me from this load"], sm_grp: ["ثبت گروه:", "Add group:"],
     sm_sent: ["درخواست ارسال شد؛ منتظر تأیید مانیفست…", "Request sent — waiting for manifest…"], sm_off: ["ثبت خودکار فعلاً توسط مانیفست غیرفعال است.", "Self-manifesting is turned off by manifest right now."],
     sm_late: ["کمتر از ۱۰ دقیقه به پرواز مانده؛ ثبت در این لود بسته شد.", "Less than 10 minutes to takeoff — adding is closed."], sm_only: ["ثبت خودکار فقط برای اسکای‌دایورها است.", "Self-manifesting is for Skydivers only."], sm_ok: ["ارسال شد ✓", "Sent ✓"],
@@ -42,6 +42,9 @@
     login: ["ورود", "Sign in"], reg: ["ثبت‌نام ندارید؟ ثبت‌نام", "No account? Register"], logout: ["خروج", "Sign out"],
     bad_login: ["نام کاربری یا رمز درست نیست.", "Wrong username or password."], locked: ["تلاش‌های زیاد. ۱۵ دقیقه دیگر دوباره امتحان کنید.", "Too many tries. Try again in 15 minutes."],
     pending: ["ثبت‌نام شما هنوز تأیید نشده است. بعد از تأیید مسئول می‌توانید وارد شوید.", "Your registration is not approved yet. You can sign in after the staff approves it."],
+    pend_t: ["ثبت‌نام شما در حال بررسی است", "Your registration is being reviewed"],
+    pend_b: ["اطلاعات و مدارک شما به دست مسئول رسیده است. بعد از بررسی، نتیجه (تأیید، یا مواردی که باید اصلاح شوند) به ایمیل شما فرستاده می‌شود و بعد از تأیید می‌توانید وارد شوید.", "Your details and documents have reached the staff. After the review, the result (approval, or what to correct) is emailed to you. You can sign in once it is approved."],
+    pend_back: ["بازگشت به ورود", "Back to sign in"],
     net: ["اتصال اینترنت مشکل دارد.", "Network problem."], fill: ["نام کاربری و رمز را وارد کنید.", "Enter username and password."],
     t_loads: ["لودها", "Loads"], t_alerts: ["اعلان‌ها", "Alerts"], t_set: ["تنظیمات", "Settings"], t_msgs: ["پیام‌ها", "Messages"], t_me: ["پروفایل", "Profile"],
     loads_none: ["فعلاً لودی ثبت نشده است.", "No loads yet."], loads_mine: ["لودهای من", "My loads"], loads_all: ["همهٔ لودها", "All loads"],
@@ -426,7 +429,10 @@
     var latin = u.replace(/[۰-۹]/g, function (d) { return FAD.indexOf(d); }).replace(/[٠-٩]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".indexOf(d); }).trim();
     rpc("jumper_login", { p_user: latin, p_pass: p }).then(function (r) {
       S.sess = { token: r.token, username: r.username }; if (r.must_change) { S.sess.mustChange = true; S.tempOld = p; S.tab = "me"; S.view = "f_pw"; } saveSess(S.sess, remember); S.busy = false; if (!S.sess.mustChange) S.tab = "loads"; localStorage.removeItem(LSK.prev); render(); refreshAll().then(startPolling);
-    }).catch(function (e) { S.busy = false; var c = (e.code || "").replace(/^.*?(bad_login|locked|pending|revision|net).*$/, "$1"); S.err = tx(["bad_login", "locked", "pending", "revision", "net"].indexOf(c) >= 0 ? c : "fail"); render(); });
+    }).catch(function (e) { S.busy = false; var c = (e.code || "").replace(/^.*?(bad_login|locked|pending|revision|net).*$/, "$1");
+      if (c === "revision") { try { sessionStorage.setItem("manifest.fix", JSON.stringify({ u: latin, p: p })); } catch (e2) { /* ignore */ } location.href = "register?fix=1"; return; }
+      if (c === "pending") { S.err = ""; S.pendingInfo = true; return render(); }
+      S.err = tx(["bad_login", "locked", "pending", "revision", "net"].indexOf(c) >= 0 ? c : "fail"); render(); });
   }
   function setTab(t) { S.tab = t; S.view = ""; lsSet(LSK.tab, t); if (t === "msgs") S.peer = ""; if (t === "log") refreshLog().then(function () { if (S.tab === "log") render(); }); S.anim = true; render(); toTop(); }
   function sendMsg(body, attach) {
@@ -447,6 +453,7 @@
   /* ---------- views ---------- */
   function langSwitch() { return '<span class="langsw"><button data-lang="fa" class="' + (L === "fa" ? "on" : "") + '">فارسی</button><button data-lang="en" class="' + (L === "en" ? "on" : "") + '">English</button></span>'; }
   function viewLogin() {
+    if (S.pendingInfo) return '<div class="login"><div class="login-card pend-card"><div class="pend-ic" aria-hidden="true"><svg viewBox="0 0 96 96" width="88" height="88"><circle cx="48" cy="48" r="44" fill="#2b2410" stroke="#f2a33a" stroke-width="4"/><path d="M34 26h28M34 70h28M38 26c0 12 20 14 20 22s-20 10-20 22M58 26c0 12-20 14-20 22s20 10 20 22" fill="none" stroke="#f2a33a" stroke-width="5" stroke-linecap="round"/></svg></div><h1>' + tx("pend_t") + '</h1><p class="sub">' + tx("pend_b") + '</p><button class="btn pri" type="button" data-act="tologin">' + tx("pend_back") + '</button></div></div>';
     return '<div class="login"><form class="login-card" id="lf" autocomplete="on"><img class="logo" src="logo.png" alt=""><h1>' + tx("app") + '</h1><p class="sub">' + tx("sub") + '</p>' +
       '<label class="fld"><span>' + tx("user") + '</span><input id="lu" class="ltr" inputmode="text" autocomplete="username" autocapitalize="off" spellcheck="false"></label>' +
       '<label class="fld"><span>' + tx("pass") + '</span><input id="lp" class="ltr" type="password" autocomplete="current-password"></label>' +
@@ -1482,7 +1489,7 @@
     if (t.dataset.folder) { S.view = t.dataset.folder; S.anim = true; S.err = ""; S.edit = null; if (S.view === "f_log") refreshLog().then(render); render(); return toTop(); }
     var a = t.dataset.act;
     if (a && handleAct(a, t, ev)) return;
-    if (a === "forgot") { ev.preventDefault(); S.mode = "forgot"; S.err = ""; S.forgotCode = ""; S.forgotSent = false; render(); } else if (a === "tologin") { ev.preventDefault(); S.mode = ""; S.err = ""; render(); } else if (a === "back") { S.view = ""; S.edit = null; render(); } else if (a === "logout") signOut(); else if (a === "notif") askNotif();
+    if (a === "forgot") { ev.preventDefault(); S.mode = "forgot"; S.err = ""; S.forgotCode = ""; S.forgotSent = false; render(); } else if (a === "tologin") { ev.preventDefault(); S.mode = ""; S.err = ""; S.pendingInfo = false; render(); } else if (a === "back") { S.view = ""; S.edit = null; render(); } else if (a === "logout") signOut(); else if (a === "notif") askNotif();
   });
   document.addEventListener("submit", function (ev) {
     ev.preventDefault();

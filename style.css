@@ -250,3 +250,10 @@ body::before { display: none; }
 /* corrections */
 .fixme{outline:2px solid #e0533a;outline-offset:2px;border-radius:10px}
 .fixwhy{margin-top:6px;color:#ffb3a6;font-size:13px}
+.done-ok { display: grid; place-items: center; margin: 4px auto 10px; animation: doneok .5s cubic-bezier(.2,1.4,.4,1) both; }
+.done-ok svg { filter: drop-shadow(0 6px 18px rgba(68,197,146,.35)); }
+@keyframes doneok { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+/* Correction sign-in box: same dark fields as the rest of the form, also when the browser fills them in */
+#fixbox .f { margin-bottom: 14px; }
+#fixbox input { width: 100%; }
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 1000px var(--field) inset; -webkit-text-fill-color: var(--text); caret-color: var(--text); transition: background-color 9999s ease-out 0s; }

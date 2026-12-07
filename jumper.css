@@ -879,3 +879,11 @@ html[dir=ltr] .c2-cd { right: 14px; }
 .stc-c .stc-r2 { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .stc-c .stc-r2 .cdchip { flex: 0 0 auto; font-weight: 700; }
 .stc-c .stc-r2 .cdwhy { flex: 1 1 auto; }
+.pend-card { text-align: center; }
+.pend-card .pend-ic { display: grid; place-items: center; margin: 4px auto 12px; }
+.pend-card .pend-ic svg { filter: drop-shadow(0 6px 18px rgba(242,163,58,.3)); }
+.pend-card .sub { line-height: 1.8; margin-bottom: 18px; }
+/* Browser-filled sign-in fields keep the dark look */
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 1000px #0b130e inset; -webkit-text-fill-color: #f4f5ef; caret-color: #f4f5ef; transition: background-color 9999s ease-out 0s; }
+/* the check-in strip always stays on one line */
+.cistrip b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: clamp(11.5px, 3.3vw, 13px); }
