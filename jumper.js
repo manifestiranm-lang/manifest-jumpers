@@ -438,9 +438,30 @@
   function sendMsg(body, attach) {
     return authed("jumper_send", { p_body: body, p_attach: attach || null }).then(function () { return refreshMsgs(); }).then(function () { render(); });
   }
-  function uploadDoc(kind, file) {
-    var okType = /^(image\/(jpeg|png|webp)|application\/pdf)$/.test(file.type);
-    if (!okType || file.size > 5 * 1024 * 1024) return toast(tx("big"));
+  /* Photos are scaled to at most 1600 px and saved as JPEG before upload (about ten times smaller); PDFs stay as they are. */
+  function shrink(file) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return Promise.resolve(file);
+    return new Promise(function (done) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onerror = function () { URL.revokeObjectURL(url); done(file); };
+      im.onload = function () {
+        URL.revokeObjectURL(url);
+        var k = Math.min(1, 1600 / Math.max(im.width, im.height));
+        if (k === 1 && file.size < 500000) return done(file);
+        var c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        c.toBlob(function (b) { done(b && b.size < file.size ? new File([b], String(file.name || "photo").replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" }) : file); }, "image/jpeg", 0.8);
+      };
+      im.src = url;
+    });
+  }
+  function uploadDoc(kind, picked) {
+    var okType = /^(image\/(jpeg|png|webp)|application\/pdf)$/.test(picked.type);
+    if (!okType || picked.size > 15 * 1024 * 1024) return toast(tx("big"));
+    shrink(picked).then(function (file) { uploadDocNow(kind, file); });
+  }
+  function uploadDocNow(kind, file) {
+    if (file.size > 5 * 1024 * 1024) return toast(tx("big"));
     var safe = file.name.replace(/[^A-Za-z0-9._-]/g, "_").slice(-60) || "file";
     var path = "jumper/" + S.sess.username + "/" + Date.now() + "-" + kind + "-" + safe;
     toast("…");

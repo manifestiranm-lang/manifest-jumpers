@@ -417,7 +417,7 @@ fields.addEventListener("input", (ev) => {
 });
 fields.addEventListener("change", (ev) => {
   const el = ev.target;
-  if (el.dataset.file) { const f = el.files && el.files[0]; if (f) { S.files[el.dataset.file] = f; const row = document.querySelector(`[data-fr="${el.dataset.file}"]`); if (row) { row.classList.add("has"); row.querySelector(".fn").textContent = f.name; } } return; }
+  if (el.dataset.file) { const f = el.files && el.files[0]; if (f) { const fk = el.dataset.file; S.files[fk] = f; shrinkFile(f).then((sf) => { if (S.files[fk] === f) S.files[fk] = sf; }); const row = document.querySelector(`[data-fr="${el.dataset.file}"]`); if (row) { row.classList.add("has"); row.querySelector(".fn").textContent = f.name; } } return; }
   if (el.dataset.chip) { const v = el.dataset.v; if (el.dataset.chip === "rating") { if (el.checked) S.v.ratings[v] = true; else delete S.v.ratings[v]; } else { const a = S.v.disciplines; const i = a.indexOf(v); if (el.checked && i < 0) a.push(v); if (!el.checked && i >= 0) a.splice(i, 1); } el.closest(".chip").classList.toggle("on", el.checked); return; }
   if (el.dataset.bool) { S.v[el.dataset.bool] = el.checked; refreshDyn(); }
 });
