@@ -501,7 +501,7 @@ function validate() {
     if (sky && String(val("licenseNumber") || "").trim()) must.push("license");
     if (sky) S.v.extraLicenses.forEach((e, i) => { if (String(e.number || "").trim()) must.push("license" + (i + 2)); });
     if (c && c !== "Tandem Passenger" && (sky || (total !== null && total > 0))) must.push("logbook");
-    for (const k of must) if (kinds.includes(k) && !S.files[k] && !(S.fix && S.fix.files.some((m) => m.kind === k) && !S.fix.fixes["file:" + k])) P_.push(`${flabel(k)}: ${t("required")}`); }
+    for (const k of must) if (kinds.includes(k) && !S.files[k] && (!S.fix || S.fix.fixes["file:" + k] !== undefined)) P_.push(`${flabel(k)}: ${t("required")}`); }
   for (const kind of Object.keys(S.files).filter((k) => docKinds().includes(k))) { const f = S.files[kind]; if (!MIMES.includes(f.type) || f.size > MAXB) P_.push(`${flabel(kind)}: ${t("badFile")}`); }
   return P_;
 }
@@ -534,7 +534,7 @@ $("form").addEventListener("submit", async (ev) => {
   try {
     const data = buildData(); if (!S.id) S.id = newId();
     for (const k of Object.keys(S.files)) S.files[k] = await shrinkFile(S.files[k]);
-    if (S.fix) { const up = Object.entries(S.files).filter(([k]) => docKinds().includes(k)).map(([kind, f]) => ({ kind, path: `${S.id}/r${Date.now()}-${kind}-${safeName(f.name)}`, mime: f.type, name: f.name, size: f.size })); const keep = S.fix.files.filter((m) => !up.some((u) => u.kind === m.kind)); const r = await fetch(`${cfg().url}/rest/v1/rpc/reg_resubmit`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify({ p_user: S.fix.user, p_pass: S.fix.pass, p_data: data, p_files: keep.concat(up) }) }); if (!r.ok) throw new Error("resubmit"); let failed2 = 0; for (const m of up) { const rr = await fetch(`${cfg().url}/storage/v1/object/registration-docs/${m.path}`, { method: "POST", headers: hdr({ "Content-Type": m.mime, "x-upsert": "false" }), body: S.files[m.kind] }); if (!rr.ok) failed2++; } if (failed2) { setErr(t("failFiles")); btn.disabled = false; btn.textContent = t("fixSend"); return; } $("form").style.display = "none"; $("intro").style.display = "none"; const d2 = $("done"); d2.style.display = "block"; d2.innerHTML = `<div class="done-ok" aria-hidden="true"><svg viewBox="0 0 96 96" width="96" height="96"><circle cx="48" cy="48" r="44" fill="#2a7a56" stroke="#44c592" stroke-width="4"/><path d="M28 50 L42 64 L69 34" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>${t("doneTitle")}</h2><p>${t("doneText")}</p><div class="ref">${String(S.id || "").slice(0, 8).toUpperCase()}</div>`; window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    if (S.fix) { const up = Object.entries(S.files).filter(([k]) => docKinds().includes(k)).map(([kind, f]) => ({ kind, path: `${S.id}/r${Date.now()}-${kind}-${safeName(f.name)}`, mime: f.type, name: f.name, size: f.size })); const keep = S.fix.files.filter((m) => !up.some((u) => u.kind === m.kind)); const r = await fetch(`${cfg().url}/rest/v1/rpc/reg_resubmit`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify({ p_user: S.fix.user, p_pass: S.fix.pass, p_data: data, p_files: keep.concat(up) }) }); if (!r.ok) throw new Error("resubmit"); const failed2 = (await Promise.all(up.map((m) => fetch(`${cfg().url}/storage/v1/object/registration-docs/${m.path}`, { method: "POST", headers: hdr({ "Content-Type": m.mime, "x-upsert": "false" }), body: S.files[m.kind] }).then((rr) => (rr.ok ? 0 : 1), () => 1)))).reduce((a, b) => a + b, 0); if (failed2) { setErr(t("failFiles")); btn.disabled = false; btn.textContent = t("fixSend"); return; } $("form").style.display = "none"; $("intro").style.display = "none"; const d2 = $("done"); d2.style.display = "block"; document.body.classList.add("isdone"); d2.innerHTML = `<div class="done-ok" aria-hidden="true"><svg viewBox="0 0 96 96" width="76" height="76"><circle cx="48" cy="48" r="44" fill="#2a7a56" stroke="#44c592" stroke-width="4"/><path d="M28 50 L42 64 L69 34" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>${t("doneTitle")}</h2><p>${t("doneText")}</p><div class="ref">${String(S.id || "").slice(0, 8).toUpperCase()}</div>`; window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     const metas = Object.entries(S.files).filter(([k]) => docKinds().includes(k)).map(([kind, f]) => ({ kind, path: `${S.id}/${kind}-${safeName(f.name)}`, mime: f.type, name: f.name, size: f.size }));
     if (!S.saved) {
       const r = await fetch(`${cfg().url}/rest/v1/rpc/submit_registration`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify({ p_id: S.id, p_lang: L, p_data: data, p_files: metas, p_password: val("password"), p_dz: val("dz") || S.dz || null }) });
@@ -542,33 +542,58 @@ $("form").addEventListener("submit", async (ev) => {
       S.saved = true;
     }
     btn.textContent = t("uploading");
-    let failed = 0;
-    for (const m of metas) {
-      const f = S.files[m.kind];
-      // No overwrite (anonymous visitors may only add files). Already there from an earlier try = fine.
-      const r = await fetch(`${cfg().url}/storage/v1/object/registration-docs/${m.path}`, { method: "POST", headers: hdr({ "Content-Type": m.mime, "x-upsert": "false" }), body: f });
-      if (!r.ok) { const txt = await r.text().catch(() => ""); if (!/duplicate|already exists|409/i.test(txt)) failed++; }
-    }
+    // All documents go up at the same time (much faster than one after another).
+    // No overwrite (anonymous visitors may only add files). Already there from an earlier try = fine.
+    const results = await Promise.all(metas.map(async (m) => {
+      try { const r = await fetch(`${cfg().url}/storage/v1/object/registration-docs/${m.path}`, { method: "POST", headers: hdr({ "Content-Type": m.mime, "x-upsert": "false" }), body: S.files[m.kind] });
+        if (r.ok) return 0; const txt = await r.text().catch(() => ""); return /duplicate|already exists|409/i.test(txt) ? 0 : 1; } catch (e) { return 1; }
+    }));
+    const failed = results.reduce((a, b) => a + b, 0);
     if (failed) { setErr(t("failFiles")); btn.disabled = false; btn.textContent = t("send"); return; }
-    $("form").style.display = "none"; $("intro").style.display = "none"; const d = $("done"); d.style.display = "block";
-    d.innerHTML = `<div class="done-ok" aria-hidden="true"><svg viewBox="0 0 96 96" width="96" height="96"><circle cx="48" cy="48" r="44" fill="#2a7a56" stroke="#44c592" stroke-width="4"/><path d="M28 50 L42 64 L69 34" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>${t("doneTitle")}</h2><p>${t("doneText")}</p><div class="ref">${S.id.slice(0, 8).toUpperCase()}</div><p class="sub">${t("doneUser")} <b dir="ltr">${esc(shown(username()))}</b></p><button class="submit" type="button" id="again" style="max-width:320px">${t("again")}</button>`;
+    $("form").style.display = "none"; $("intro").style.display = "none"; const d = $("done"); d.style.display = "block"; document.body.classList.add("isdone");
+    d.innerHTML = `<div class="done-ok" aria-hidden="true"><svg viewBox="0 0 96 96" width="76" height="76"><circle cx="48" cy="48" r="44" fill="#2a7a56" stroke="#44c592" stroke-width="4"/><path d="M28 50 L42 64 L69 34" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>${t("doneTitle")}</h2><p>${t("doneText")}</p><div class="ref">${S.id.slice(0, 8).toUpperCase()}</div><p class="sub">${t("doneUser")} <b dir="ltr">${esc(shown(username()))}</b></p><button class="submit" type="button" id="again" style="max-width:320px">${t("again")}</button>`;
     $("again").addEventListener("click", () => location.reload());
     window.scrollTo({ top: 0, behavior: "smooth" });
   } catch (e) { console.error(e); setErr(t("fail")); btn.disabled = false; btn.textContent = t("send"); }
 });
 document.addEventListener("change", (ev) => { const el = ev.target; if (el && el.matches && el.matches("[data-dz]")) { S.dz = el.value; S.bad.delete("dz"); } });
+/* Correction mode: the skydiver sees only the items the staff flagged, each with the staff's reason right under it.
+   Everything already approved stays hidden so nothing is confusing. Hidden fields keep their values and are sent back unchanged. */
 function fixMarks() {
   if (!S.fix) return;
   $("send").textContent = t("fixSend");
-  const bad = new Set(); const lab = [];
+  const F = $("fields"); F.classList.add("fixmode");
+  F.querySelectorAll(".fixwhy").forEach((e) => e.remove());
+  F.querySelectorAll(".fixshow,.fixsec,.fixme").forEach((e) => e.classList.remove("fixshow", "fixsec", "fixme"));
+  const lab = [];
+  const show = (el) => { if (!el) return; el.classList.add("fixshow"); const sec = el.closest(".sec"); if (sec) sec.classList.add("fixsec"); };
+  const why = (after, title, reason, extra) => { if (!after) return; const d = document.createElement("div"); d.className = "fixwhy"; d.innerHTML = `<b>⚠ ${esc(title)}</b>${esc(reason)}${extra ? `<small>${esc(extra)}</small>` : ""}`; after.insertAdjacentElement("afterend", d); show(d); };
+  const wrapOf = (k) => {
+    const out = [];
+    F.querySelectorAll(`[data-k="${k}"],[data-dd="${k}"],[data-date="${k}"]`).forEach((e) => { const w = e.closest(".f"); if (w && !out.includes(w)) out.push(w); });
+    const sg = F.querySelector(`[data-seg="${k}"]`); if (sg) { const seg = sg.closest(".seg"); const l = seg.previousElementSibling; if (l && l.classList.contains("l")) out.push(l); out.push(seg); }
+    return out;
+  };
   for (const [g, reason] of Object.entries(S.fix.fixes)) {
     if (g === "note") continue;
-    if (g.startsWith("file:")) { const row = document.querySelector(`[data-fr="${g.slice(5)}"]`); if (row) { row.classList.add("fixme"); if (!row.querySelector(".fixwhy")) { const d = document.createElement("div"); d.className = "fixwhy"; d.textContent = reason + " — " + t("fixReup"); row.appendChild(d); } } lab.push([flabel(g.slice(5)), reason]); continue; }
-    (FIXMAP[g] || []).forEach((k) => bad.add(k)); lab.push([(FIXLAB[g] || [g, g])[L === "fa" ? 0 : 1], reason]);
+    if (g.startsWith("file:")) {
+      const kind = g.slice(5), row = F.querySelector(`[data-fr="${kind}"]`);
+      if (row) { row.classList.add("fixme"); show(row); why(row, flabel(kind), reason, t("fixReup")); }
+      lab.push([flabel(kind), reason]); continue;
+    }
+    const title = (FIXLAB[g] || [g, g])[L === "fa" ? 0 : 1]; lab.push([title, reason]);
+    let els = [];
+    (FIXMAP[g] || []).forEach((k) => { els = els.concat(wrapOf(k)); });
+    if (g === "ratings" || g === "disc") F.querySelectorAll(`[data-chip="${g === "ratings" ? "rating" : "disc"}"]`).forEach((c) => { const ch = c.closest(".chips"); if (ch && !els.includes(ch)) { const st = ch.previousElementSibling; if (st && st.classList.contains("sub-t")) els.push(st); els.push(ch); } });
+    if (g === "lic") F.querySelectorAll(".row2,#addExt").forEach((e) => els.push(e));
+    els.forEach((e) => { e.classList.add("fixme"); show(e); });
+    if (els.length) why(els[els.length - 1], title, reason);
   }
-  bad.forEach((k) => document.querySelectorAll(`[data-k="${k}"],[data-dd="${k}"],[data-date="${k}"]`).forEach((e) => { e.classList.add("fixme"); const lb = e.closest("label.f,.f"); if (lb) lb.classList.add("fixme"); }));
+  // Anything still invalid after the last send attempt is shown too, so the skydiver can always see what blocks sending.
+  S.bad.forEach((k) => wrapOf(k).forEach(show));
   const box = $("intro"); box.innerHTML = `<b>${t("fixIntro")}</b><ul style="margin:8px 0 0;padding-inline-start:20px">${lab.map(([a, b]) => `<li><b>${esc(a)}</b>: ${esc(b)}</li>`).join("")}</ul>${S.fix.fixes.note ? `<p><b>${t("fixNote")}:</b> ${esc(S.fix.fixes.note)}</p>` : ""}`;
 }
+{ const _d = refreshDocs; refreshDocs = function () { _d(); fixMarks(); }; }
 { const _r = render; render = function () { _r(); fixMarks(); }; }
 fetch(`${cfg().url}/rest/v1/rpc/reg_dropzones`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: "{}" }).then((r) => r.json()).then((l) => { if (Array.isArray(l)) { S.dzList = l; if (l.length === 1 && !S.v.dz) S.v.dz = l[0].id; if (!FIX) render(); } }).catch(() => {});
 if (FIX) {
