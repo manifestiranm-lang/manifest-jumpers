@@ -81,7 +81,7 @@
   };
   Object.assign(TX, {
     f_cred: ["لایسنس و عضویت", "Licenses & membership"], f_docs: ["مدارک من", "My documents"], f_log: ["لاگ‌بوک", "Logbook"],
-    d_nid: ["عکس کارت ملی", "National ID photo"], d_pass: ["عکس پاسپورت", "Passport photo"], d_lic: ["عکس لایسنس", "License photo"], d_log: ["عکس آخرین صفحهٔ لاگ‌بوک", "Last logbook page photo"], d_card: ["عکس دیتا کارت ریگ", "Rig data card photo"],
+    d_nid: ["عکس کارت ملی (روی کارت)", "National ID photo (front)"], d_nidb: ["عکس کارت ملی (پشت کارت)", "National ID photo (back)"], d_pass: ["عکس پاسپورت", "Passport photo"], d_lic: ["عکس لایسنس", "License photo"], d_log: ["عکس آخرین صفحهٔ لاگ‌بوک", "Last logbook page photo"], d_card: ["عکس دیتا کارت ریگ", "Rig data card photo"],
     d_med: ["عکس مدیکال پزشکی", "Medical certificate photo"], d_ins: ["عکس بیمه‌نامه", "Insurance policy photo"], d_blood: ["آزمایش خون (عکس یا PDF)", "Blood test (photo or PDF)"], d_rig: ["عکس کامل ریگ", "Full rig photo"], d_can: ["عکس کنوپی", "Canopy photo"],
     n_blood: ["برای مواقع اضطراری به این مدرک نیاز داریم تا گروه خونی شما مشخص و قابل استناد باشد.", "We need this for emergencies, so your blood group is documented and can be relied on."],
     n_rig: ["اختیاری؛ برای پیگیری تجهیزات در صورت گم‌شدن یا دیده‌شدن نزد شخص دیگر.", "Optional; helps trace your equipment if it is lost or found with someone else."],
@@ -182,11 +182,16 @@
     } catch (e) { /* no speech */ }
   }
   /* the SAME recordings the desktop Manifest plays: Persian first, then English */
+  /* The drop zone chooses in the desktop app: both languages (default), Persian only or English only. */
+  function dzVoice() { var l = (S.dz && S.dz.list) || [], id = S.dzSel || (S.dz && S.dz.mine) || ""; for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i].voice || "both"; return "both"; }
   function speakClips(names, fallback) {
     if (!lsGet("mj_snd", true)) return;
+    var v = dzVoice();
+    if (v === "en") names = [names[1]]; else if (v === "fa") names = [names[0]];
     VQ = VQ.then(function () {
       return playClip(names[0]).then(function (ok) {
         if (!ok) { if (fallback) fallback(); return; }
+        if (!names[1]) return;
         return new Promise(function (r) { setTimeout(r, 500); }).then(function () { return playClip(names[1]); });
       });
     }).catch(function () {});
@@ -458,7 +463,8 @@
   function uploadDoc(kind, picked) {
     var okType = /^(image\/(jpeg|png|webp)|application\/pdf)$/.test(picked.type);
     if (!okType || picked.size > 15 * 1024 * 1024) return toast(tx("big"));
-    shrink(picked).then(function (file) { uploadDocNow(kind, file); });
+    // Photos open the cropper first, so only the document itself is sent.
+    (window.cropImage ? window.cropImage(picked, L) : Promise.resolve(picked)).then(function (cropped) { if (cropped) shrink(cropped).then(function (file) { uploadDocNow(kind, file); }); });
   }
   function uploadDocNow(kind, file) {
     if (file.size > 5 * 1024 * 1024) return toast(tx("big"));
@@ -1165,6 +1171,7 @@
     med: [["FAA Medical", "مدیکال FAA", "FAA Medical"], ["Iran CAO Medical", "مدیکال سازمان هواپیمایی ایران", "Iran CAO Medical"], ["Medical Certificate", "گواهی پزشکی", "Medical Certificate"], ["Pre-Jump Medical Screening", "معاینهٔ پزشکی پیش از پرش", "Pre-Jump Medical Screening"], ["Self-Declaration", "اظهار شخصی", "Self-Declaration"], ["Other", "سایر", "Other"]],
     rel: [["Father", "پدر", "Father"], ["Mother", "مادر", "Mother"], ["Brother", "برادر", "Brother"], ["Sister", "خواهر", "Sister"], ["Wife", "همسر", "Wife"], ["Husband", "همسر", "Husband"], ["Friend", "دوست", "Friend"], ["Other", "سایر", "Other"]]
   };
+  if (window.REG_MODELS && REG_MODELS.container) OPT.rig = T3(REG_MODELS.container.slice()).concat([["Other", "سایر", "Other"]]); // same container list as the registration form
   var EDIT = {
     f_profile: [["firstNameFa", "k_first_fa", "text"], ["lastNameFa", "k_last_fa", "text"], ["fatherNameFa", "k_father_fa", "text"], ["firstNameEn", "k_first_en", "text", null, "ltr"], ["lastNameEn", "k_last_en", "text", null, "ltr"], ["fatherNameEn", "k_father_en", "text", null, "ltr"], ["birthDate", "k_birth", "date"], ["bloodType", "k_blood", "select", "blood"], ["gender", "k_gender", "select", "gender"], ["phone", "k_phone", "tel"], ["email", "k_email", "email"], ["heightCm", "k_h", "num"], ["weightKg", "k_w", "num"]],
     f_cred: [["organization", "k_org", "select", "org"], ["licenseType", "k_ltype", "select", "lic"], ["licenseNumber", "k_lno", "text", null, "ltr"], ["membershipNumber", "k_mem", "text"], ["membershipExpiry", "k_memx", "date"], ["totalJumps", "k_jumps", "num"], ["firstJumpDate", "k_first_jump", "date"], ["extraLicenses", "k_xlic", "xl"]],
@@ -1311,7 +1318,9 @@
     function has(t) { return docs.some(function (d) { return d.type === t; }); }
     var pending = {}; S.msgs.forEach(function (m) { if (!m.staff && m.attach && m.attach.kind) pending[m.attach.kind] = 1; });
     var foreign = e.nationalityType === "Foreign", sky = e.skydiverCategory === "Skydiver", tandem = e.skydiverCategory === "Tandem Passenger";
+    var nidCount = docs.filter(function (d) { return d.type === "National ID"; }).length;
     var items = [["photo", "d_photo", !!(S.me && S.me.hasPhoto), true], [foreign ? "passport" : "nationalId", foreign ? "d_pass" : "d_nid", has(foreign ? "Passport" : "National ID"), true]];
+    if (!foreign) items.push(["nationalIdBack", "d_nidb", nidCount >= 2, true]);
     if (p.license_number) items.push(["license", "d_lic", has("License"), true]);
     if (!tandem && (sky || (e.totalJumps || 0) > 0)) items.push(["logbook", "d_log", has("Logbook Last Page"), true]);
     if (!tandem && p.rig_ownership !== "Rental") items.push(["dataCard", "d_card", has("Rig Data Card"), false]);
@@ -1464,7 +1473,7 @@
   var BAR = "";
   var GMS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function topDate() { var n = new Date(), y = n.getFullYear(), m = n.getMonth() + 1, d = n.getDate(); if (L === "fa") { var j = g2j(y, m, d); return D(j[2]) + " " + JM[j[1] - 1] + " " + D(j[0]); } return d + " " + GMS[m - 1] + " " + y; }
-  var APPV = "66"; function fmtV(n) { n = parseInt(n, 10) || 1; var p = n - 1, mt = Math.floor(p / 30); return Math.floor(mt / 5) + "." + (mt % 5 + 1) + "." + (p % 30 + 1); }
+  var APPV = "69"; function fmtV(n) { n = parseInt(n, 10) || 1; var p = n - 1, mt = Math.floor(p / 30); return Math.floor(mt / 5) + "." + (mt % 5 + 1) + "." + (p % 30 + 1); }
   function viewShell() {
     BAR = ""; var forced = S.sess && S.sess.mustChange; if (isTandem() && S.tab !== "loads" && S.tab !== "set") S.tab = "loads";
     var body = forced ? pwBody() : (!S.dzSel && S.tab !== "set") ? viewDzPick() : S.tab === "loads" ? viewLoads() : S.tab === "log" ? viewLogTab() : S.tab === "set" ? viewSettings() : S.tab === "msgs" ? viewMsgs() : viewMe();
