@@ -57,7 +57,7 @@ const LBL = {
   dz: ["دراپ‌زون / رویداد", "Drop zone / event"], dzPick: ["انتخاب کنید…", "Choose…"], dzNeed: ["دراپ‌زون را انتخاب کنید.", "Choose your drop zone."],
   fixTitle: ["اصلاح ثبت‌نام", "Fix my registration"], fixUser: ["نام کاربری (کد ملی / پاسپورت)", "Username (national ID / passport)"], fixPass: ["رمز ورود", "Password"], fixGo: ["نمایش فرم برای اصلاح", "Show my form"],
   fixBad: ["نام کاربری یا رمز درست نیست، یا فرم شما برای اصلاح برگشت داده نشده است.", "Wrong username or password, or your form was not sent back."], fixIntro: ["مسئول موارد زیر را برای اصلاح علامت زده است. فقط همین موارد را درست کنید و دوباره ارسال کنید:", "The staff flagged the items below. Fix them and send again:"],
-  fixNote: ["توضیح مسئول", "Staff note"], fixReup: ["این مدرک را دوباره بارگذاری کنید.", "Upload this file again."], fixSend: ["ارسال اصلاحیه", "Send corrections"],
+  fixNote: ["توضیح مسئول", "Staff note"], fixReup: ["این مدرک را دوباره بارگذاری کنید.", "Upload this file again."], fixSend: ["ارسال اصلاحیه", "Send corrections"], fixBack: ["بازگشت به برنامه", "Back to the app"],
   password: ["رمز ورود (به انتخاب خودتان)", "Password (your choice)"], password2: ["تکرار رمز ورود", "Repeat password"], passHint: ["حداقل ۶ نویسه. هرکس رمز را خودش انتخاب می‌کند و هیچ‌کس نمی‌تواند آن را ببیند.", "At least 6 characters. You choose it yourself and nobody can read it."],
   firstFa: ["نام (فارسی)", "First name (Persian)"], lastFa: ["نام خانوادگی (فارسی)", "Last name (Persian)"], fatherFa: ["نام پدر (فارسی)", "Father's name (Persian)"],
   firstEn: ["نام (انگلیسی)", "First name (English)"], lastEn: ["نام خانوادگی (انگلیسی)", "Last name (English)"], fatherEn: ["نام پدر (انگلیسی)", "Father's name (English)"],
@@ -483,8 +483,9 @@ function validate() {
   need(iran ? "nationalId" : "passportNumber"); if (!iran) need("nationalityCountry");
   
   const u = username(); if (u && (iran ? !/^\d{10}$/.test(u) : (u.length < 5 || u.length > 30))) { P_.push(t("idBad")); S.bad.add(iran ? "nationalId" : "passportNumber"); }
-  if ((val("password") || "").length < 6) { P_.push(t("passShort")); S.bad.add("password"); }
-  if (val("password") !== val("password2")) { P_.push(t("passDiff")); S.bad.add("password2"); }
+  const tokFix = !!(S.fix && S.fix.tok);
+  if (!tokFix && (val("password") || "").length < 6) { P_.push(t("passShort")); S.bad.add("password"); }
+  if (!tokFix && val("password") !== val("password2")) { P_.push(t("passDiff")); S.bad.add("password2"); }
   ["firstFa", "lastFa", "fatherFa", "firstEn", "lastEn", "fatherEn", "gender", "bloodType", "birthDate", "phone", "heightCm", "weightKg", "emergencyNameFa", "emergencyNameEn", "emergencyPhone", "emergencyRelation"].forEach(need);
   if (val("email") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(val("email")).trim())) { P_.push(`${t("email")}: ${t("emailBad")}`); S.bad.add("email"); }
   if (S.dzList.length && !val("dz")) { P_.push(t("dzNeed")); S.bad.add("dz"); }
@@ -534,7 +535,7 @@ $("form").addEventListener("submit", async (ev) => {
   try {
     const data = buildData(); if (!S.id) S.id = newId();
     for (const k of Object.keys(S.files)) S.files[k] = await shrinkFile(S.files[k]);
-    if (S.fix) { const up = Object.entries(S.files).filter(([k]) => docKinds().includes(k)).map(([kind, f]) => ({ kind, path: `${S.id}/r${Date.now()}-${kind}-${safeName(f.name)}`, mime: f.type, name: f.name, size: f.size })); const keep = S.fix.files.filter((m) => !up.some((u) => u.kind === m.kind)); const r = await fetch(`${cfg().url}/rest/v1/rpc/reg_resubmit`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify({ p_user: S.fix.user, p_pass: S.fix.pass, p_data: data, p_files: keep.concat(up) }) }); if (!r.ok) throw new Error("resubmit"); const failed2 = (await Promise.all(up.map((m) => fetch(`${cfg().url}/storage/v1/object/registration-docs/${m.path}`, { method: "POST", headers: hdr({ "Content-Type": m.mime, "x-upsert": "false" }), body: S.files[m.kind] }).then((rr) => (rr.ok ? 0 : 1), () => 1)))).reduce((a, b) => a + b, 0); if (failed2) { setErr(t("failFiles")); btn.disabled = false; btn.textContent = t("fixSend"); return; } $("form").style.display = "none"; $("intro").style.display = "none"; const d2 = $("done"); d2.style.display = "block"; document.body.classList.add("isdone"); d2.innerHTML = `<div class="done-ok" aria-hidden="true"><svg viewBox="0 0 96 96" width="76" height="76"><circle cx="48" cy="48" r="44" fill="#2a7a56" stroke="#44c592" stroke-width="4"/><path d="M28 50 L42 64 L69 34" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>${t("doneTitle")}</h2><p>${t("doneText")}</p><div class="ref">${String(S.id || "").slice(0, 8).toUpperCase()}</div>`; window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    if (S.fix) { const up = Object.entries(S.files).filter(([k]) => docKinds().includes(k)).map(([kind, f]) => ({ kind, path: `${S.id}/r${Date.now()}-${kind}-${safeName(f.name)}`, mime: f.type, name: f.name, size: f.size })); const keep = S.fix.files.filter((m) => !up.some((u) => u.kind === m.kind)); const r = S.fix.tok ? await fetch(`${cfg().url}/rest/v1/rpc/reg_resubmit_tok`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify({ p_token: S.fix.tok, p_data: data, p_files: keep.concat(up) }) }) : await fetch(`${cfg().url}/rest/v1/rpc/reg_resubmit`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify({ p_user: S.fix.user, p_pass: S.fix.pass, p_data: data, p_files: keep.concat(up) }) }); if (!r.ok) throw new Error("resubmit"); const failed2 = (await Promise.all(up.map((m) => fetch(`${cfg().url}/storage/v1/object/registration-docs/${m.path}`, { method: "POST", headers: hdr({ "Content-Type": m.mime, "x-upsert": "false" }), body: S.files[m.kind] }).then((rr) => (rr.ok ? 0 : 1), () => 1)))).reduce((a, b) => a + b, 0); if (failed2) { setErr(t("failFiles")); btn.disabled = false; btn.textContent = t("fixSend"); return; } $("form").style.display = "none"; $("intro").style.display = "none"; const d2 = $("done"); d2.style.display = "block"; document.body.classList.add("isdone"); d2.innerHTML = `<div class="done-ok" aria-hidden="true"><svg viewBox="0 0 96 96" width="76" height="76"><circle cx="48" cy="48" r="44" fill="#2a7a56" stroke="#44c592" stroke-width="4"/><path d="M28 50 L42 64 L69 34" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>${t("doneTitle")}</h2><p>${t("doneText")}</p><div class="ref">${String(S.id || "").slice(0, 8).toUpperCase()}</div>${S.fix.tok ? `<a class="submit" style="display:block;text-align:center;text-decoration:none;margin-top:14px" href="./">${t("fixBack")}</a>` : ""}`; if (S.fix.tok) try { sessionStorage.removeItem("manifest.fixtok"); } catch (x) { /* ignore */ } window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     const metas = Object.entries(S.files).filter(([k]) => docKinds().includes(k)).map(([kind, f]) => ({ kind, path: `${S.id}/${kind}-${safeName(f.name)}`, mime: f.type, name: f.name, size: f.size }));
     if (!S.saved) {
       const r = await fetch(`${cfg().url}/rest/v1/rpc/submit_registration`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify({ p_id: S.id, p_lang: L, p_data: data, p_files: metas, p_password: val("password"), p_dz: val("dz") || S.dz || null }) });
@@ -612,6 +613,21 @@ if (FIX) {
       box.remove(); $("form").style.display = ""; $("send").textContent = t("fixSend"); render();
     } catch (x) { e.textContent = t("fixBad"); e.style.display = "block"; }
   });
+  // Opened from the skydiver app while signed in: the session token opens the correction form, no password needed.
+  try {
+    const k2 = JSON.parse(sessionStorage.getItem("manifest.fixtok") || "null");
+    if (k2 && k2.t) {
+      box.style.display = "none";
+      fetch(`${cfg().url}/rest/v1/rpc/reg_fetch_tok`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify({ p_token: k2.t }) })
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error("bad"))))
+        .then((j) => {
+          Object.assign(S.v, j.data); S.id = j.id; S.saved = true; S.dz = j.dz || ""; S.v.dz = S.dz; S.fix = { tok: k2.t, user: j.user, files: j.files || [], fixes: j.fixes || {} };
+          if (j.lang === "fa" || j.lang === "en") L = j.lang;
+          box.remove(); $("form").style.display = ""; $("send").textContent = t("fixSend"); render();
+        })
+        .catch(() => { sessionStorage.removeItem("manifest.fixtok"); location.replace("./"); });
+    }
+  } catch (x) { /* ignore */ }
   // Came from the sign-in page with a sent-back registration: open the correction form straight away.
   try { const k = JSON.parse(sessionStorage.getItem("manifest.fix") || "null"); sessionStorage.removeItem("manifest.fix"); if (k && k.u && k.p) { $("fxu").value = k.u; $("fxp").value = k.p; $("fxg").click(); } } catch (x) { /* ignore */ }
 }

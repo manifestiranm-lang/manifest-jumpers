@@ -139,13 +139,13 @@
 
   /* ---------- names / profile helpers ---------- */
   (function () { var N = {
-      exit_note: ["ترتیب خروج همان شماره‌ی ردیف‌های این فهرست است و خودکار تعیین می‌شود؛ هر کس به لود اضافه شود، جایش در این ترتیب خودکار مشخص می‌شود.", "Exit order follows the row numbers in this list and is set automatically; anyone added to the load is placed in this order automatically."],
+      exit_note: ["شماره ردیف = ترتیب خروج", "Row number = exit order"],
       d_TBB: ["قبل از بلی", "Before belly"], d_TAB: ["بعد از بلی", "After belly"], d_TBF: ["قبل از فری‌فلای", "Before freefly"], d_TAF: ["بعد از فری‌فلای", "After freefly"], d_TAS: ["بعد از شاگرد سولو", "After solo student"],
       d_MS: ["سمت اصلی", "Main side"], d_RS: ["سمت رزرو", "Reserve side"], d_HOP: ["هاپ‌اند‌پاپ", "Hop & Pop"],
-      sm_train: ["آموزشی", "Training"], sm_role: ["نقش شما", "Your role"], sm_stage: ["مرحله", "Stage"], sm_students: ["شاگرد / مسافر", "Student / passenger"], sm_nostu: ["کسی برای این نقش پیدا نشد.", "Nobody found for this role."],
-      sm_e_train: ["نقش، مرحله و دست‌کم یک نفر را انتخاب کن.", "Choose the role, the stage and at least one person."], sm_one: ["برای این نقش فقط یک نفر.", "One person for this role."],
+      sm_train: ["آموزشی", "Training"], sm_with: ["کوچ با", "Coaching"], sm_w_stu: ["هنرجو", "Student"], sm_w_sky: ["اسکای‌دایور", "Skydiver"], sm_tkind: ["نوع تندم", "Tandem type"], sm_t_train: ["آموزشی", "Training"], sm_t_fun: ["فان", "Fun"], sm_cdisc: ["رشته‌ی کوچینگ", "Coached discipline"], sm_pass: ["مسافر", "Passenger"], sm_skys: ["اسکای‌دایورها", "Skydivers"], sm_stus: ["هنرجو", "Student"], sm_role: ["نقش شما", "Your role"], sm_stage: ["مرحله", "Stage"], sm_students: ["شاگرد / مسافر", "Student / passenger"], sm_nostu: ["کسی برای این نقش پیدا نشد.", "Nobody found for this role."],
+      sm_e_train: ["نقش، مرحله و نفر را انتخاب کن.", "Choose the role, the stage and the person."], sm_one: ["برای این نقش فقط یک نفر.", "One person for this role."],
       sm_e_no_rating: ["این نقش در پرونده‌ی شما ثبت نشده است.", "This rating is not on your record."], ci_move: ["خروج از آن دراپ‌زون", "Leave that drop zone"],
-      tour_skip: ["رد کردن راهنما", "Skip the guide"], tour_next: ["بعدی", "Next"], tour_done: ["شروع", "Start"],
+      tour_skip: ["رد کردن", "Skip"], tour_next: ["بعدی", "Next"], tour_back: ["قبلی", "Back"], tour_done: ["شروع", "Start"],
       fixgate_h: ["پرونده‌ی شما برای اصلاح برگشته است", "Your record was sent back for corrections"], fixgate_t: ["تا موردهای خواسته‌شده را اصلاح نکنید، نمی‌توانید در لود ثبت شوید.", "You cannot join loads until you correct the requested items."], fixgate_b: ["اصلاح پرونده", "Correct my record"]
     }; for (var k in N) TX[k] = N[k]; })();
   function detTxt(v) { v = noCam(v); if (!v) return ""; var parts = v.split(/\s+/), out = [], ok = true; parts.forEach(function (c) { if (TX["d_" + c]) out.push(tx("d_" + c)); else ok = false; }); return ok ? out.join("، ") : ""; }
@@ -328,7 +328,9 @@
     return act.length > 0 && act.every(function (x) { return x.l.cs === "Hold"; });
   }
   function refreshLoads() { if (S.sess && (!S.selfAt || Date.now() - S.selfAt > 15000)) refreshSelf(); if (!S.dzSel) S.dzSel = lsGetDz() || ""; if (!S.dzSel) { S.loads = normLoads([]); return Promise.resolve(); } return authed("jumper_loads", { p_dz: S.dzSel }).then(function (d) { var wasSb = S.sbOn; S.loads = normLoads(d || []); S.loadedAt = Date.now(); var nowSb = isStandby(loadsFlat().filter(function (x) { return x.date === todayTehran(); })); if (nowSb && wasSb === false) speakStandby(); S.sbOn = nowSb; detectEvents(); }).catch(function () {}); }
-  function refreshMe() { return authed("jumper_me").then(function (d) { var sig = JSON.stringify(d), changed = sig !== S.meSig; S.meSig = sig; S.me = d; detectExpiry(); if (d && d.found && d.hasPhoto && !S.photo) { authed("jumper_photo").then(function (p) { S.photo = p || ""; render(); }).catch(function () {}); } return changed; }).catch(function () { return false; }); }
+  /* Record sent back for corrections: nothing else in the app until the correction form is answered. */
+  function goFix() { if (S.fixing) return; S.fixing = true; try { sessionStorage.setItem("manifest.fixtok", JSON.stringify({ t: S.sess.token, lang: L })); } catch (e) { /* ignore */ } location.replace("register?fix=1"); }
+  function refreshMe() { return authed("jumper_me").then(function (d) { var sig = JSON.stringify(d), changed = sig !== S.meSig; S.meSig = sig; S.me = d; if (d && d.fix && S.sess) { goFix(); return false; } detectExpiry(); if (d && d.found && d.hasPhoto && !S.photo) { authed("jumper_photo").then(function (p) { S.photo = p || ""; render(); }).catch(function () {}); } return changed; }).catch(function () { return false; }); }
   function refreshMsgs() { return authed("jumper_messages_list2").then(function (d) { S.msgs = d || []; detectMessages(); if (S.tab === "msgs" && S.peer === "staff" && !document.hidden && unreadStaff() > 0) { authed("jumper_mark_read").then(function () { S.msgs.forEach(function (m) { if (m.staff) m.read = true; }); updateBadges(); }).catch(function () {}); } }).catch(function () {}); }
 
   function refreshDm() {
@@ -587,21 +589,35 @@
     if (t(p.iad_instructor) || t(e.iadInstructor)) out.push("IAD");
     return out;
   }
+  function segBtn(k, v, on, icn, label) { return '<button type="button" class="opt' + (on ? " on" : "") + '" data-act="sfset" data-k="' + k + '" data-v="' + esc(v) + '">' + (icn ? ic(icn) : "") + "<span>" + esc(label) + "</span></button>"; }
+  /* Which people the training form lists: coach -> students needing coach jumps or licensed skydivers; tandem -> training or fun passengers. */
+  function trainKey(f) { return f.role === "Coach" ? (f.tgt === "sky" ? "CoachSky" : "Coach") : f.role === "Tandem" ? (f.tgt === "fun" ? "TandemFun" : "TandemStudent") : f.role; }
+  function trainMulti(f) { return f.role === "Static Line" || f.role === "IAD" || (f.role === "Coach" && f.tgt === "sky"); }
+  function trainStages(f, mine) {
+    if ((f.role === "Coach" && f.tgt === "sky") || (f.role === "Tandem" && f.tgt === "fun")) return [];
+    var st = (TSTAGES[f.role] || []).slice();
+    if (f.role === "Coach" && mine.indexOf("AFF") >= 0) st.push("A-License Check Jump");
+    return st;
+  }
   function trainForm() {
     var f = S.sf, mine = myRoles(), h = '<div class="sf-l">' + tx("sm_role") + '</div><div class="sf-disc">' + TROLES.filter(function (r) { return mine.indexOf(r[0]) >= 0; }).map(function (r) { return '<button type="button" class="dchip' + (f.role === r[0] ? " on" : "") + '" data-act="sfset" data-k="role" data-v="' + esc(r[0]) + '"><b>' + r[1] + "</b><small>" + (L === "fa" ? r[2] : r[3]) + "</small></button>"; }).join("") + "</div>";
     if (!f.role) return h;
-    var st = TSTAGES[f.role] || []; if (st.indexOf(f.stage) < 0) f.stage = st[0] || "";
-    if (f.role === "Coach" && mine.indexOf("AFF") >= 0 && st.indexOf("A-License Check Jump") < 0) st = st.concat(["A-License Check Jump"]);
-    h += '<div class="sf-l">' + tx("sm_stage") + '</div><div class="sf-r">' + st.map(function (x) { return opt("stage", x, f.stage === x, x.replace("CAT - ", "")); }).join("") + "</div>";
-    var c = S.tcands || null; h += '<div class="sf-l">' + tx("sm_students") + (f.role === "Static Line" || f.role === "IAD" ? "" : " · " + tx("sm_one")) + '</div><div class="sf-r">';
+    if (f.role === "Coach") { if (f.tgt !== "sky") f.tgt = "student"; h += '<div class="sf-l">' + tx("sm_with") + '</div><div class="sf-seg2">' + segBtn("tgt", "student", f.tgt === "student", "", tx("sm_w_stu")) + segBtn("tgt", "sky", f.tgt === "sky", "", tx("sm_w_sky")) + "</div>"; }
+    if (f.role === "Tandem") { if (f.tgt !== "fun") f.tgt = "train"; h += '<div class="sf-l">' + tx("sm_tkind") + '</div><div class="sf-seg2">' + segBtn("tgt", "train", f.tgt === "train", "", tx("sm_t_train")) + segBtn("tgt", "fun", f.tgt === "fun", "", tx("sm_t_fun")) + "</div>"; }
+    var st = trainStages(f, mine);
+    if (st.length) { if (st.indexOf(f.stage) < 0) f.stage = st[0]; h += '<div class="sf-l">' + tx("sm_stage") + '</div><div class="sf-r">' + st.map(function (x) { return opt("stage", x, f.stage === x, x.replace("CAT - ", "")); }).join("") + "</div>"; }
+    else f.stage = "";
+    if (f.role === "Coach" && f.tgt === "sky") h += '<div class="sf-l">' + tx("sm_cdisc") + '</div><div class="sf-disc">' + DISCS.map(function (d) { return '<button type="button" class="dchip' + (f.disc === d ? " on" : "") + '" data-act="sfset" data-k="disc" data-v="' + esc(d) + '"><b>' + DABR[d] + "</b><small>" + DLAB[d] + "</small></button>"; }).join("") + "</div>";
+    var who = f.role === "Tandem" ? tx("sm_pass") : f.role === "Coach" && f.tgt === "sky" ? tx("sm_skys") : tx("sm_stus");
+    var c = S.tcands || null; h += '<div class="sf-l">' + who + (trainMulti(f) ? "" : " · " + tx("sm_one")) + '</div><div class="sf-r">';
     h += c === null ? '<span class="muted small">…</span>' : c.length ? c.map(function (m) { return opt("stu", m.h, !!f.stu[m.h], L === "fa" ? (m.n || m.en) : (m.en || m.n)); }).join("") : '<span class="muted small">' + tx("sm_nostu") + "</span>";
     return h + "</div>";
   }
   function selfForm(key) {
     var f = S.sf, canTrain = myRoles().length > 0;
-    var h = '<div class="sf"><div class="sf-seg2' + (canTrain ? " three" : "") + '">' + opt("mode", "solo", f.mode === "solo", "\uD83E\uDE82 " + tx("sm_solo")) + opt("mode", "group", f.mode === "group", "\uD83D\uDC65 " + tx("sm_group")) + (canTrain && !f.edit ? opt("mode", "train", f.mode === "train", "\uD83C\uDF93 " + tx("sm_train")) : "") + "</div>";
+    var h = '<div class="sf"><div class="sf-seg2' + (canTrain ? " three" : "") + '">' + segBtn("mode", "solo", f.mode === "solo", "solo", tx("sm_solo")) + segBtn("mode", "group", f.mode === "group", "group", tx("sm_group")) + (canTrain && !f.edit ? segBtn("mode", "train", f.mode === "train", "grad", tx("sm_train")) : "") + "</div>";
     if (f.mode === "train") h += trainForm();
-    if (f.mode !== "train" || f.role === "Coach") h += '<div class="sf-l">' + tx("sm_f_disc") + '</div><div class="sf-disc">' + DISCS.map(function (d) { return '<button type="button" class="dchip' + (f.disc === d ? " on" : "") + '" data-act="sfset" data-k="disc" data-v="' + esc(d) + '"><b>' + DABR[d] + "</b><small>" + DLAB[d] + "</small></button>"; }).join("") + "</div>";
+    if (f.mode !== "train") h += '<div class="sf-l">' + tx("sm_f_disc") + '</div><div class="sf-disc">' + DISCS.map(function (d) { return '<button type="button" class="dchip' + (f.disc === d ? " on" : "") + '" data-act="sfset" data-k="disc" data-v="' + esc(d) + '"><b>' + DABR[d] + "</b><small>" + DLAB[d] + "</small></button>"; }).join("") + "</div>";
     var ld = findLoad(key), am = ld && ld.l.am, ha = ld && ld.l.ha, hopOpts = [[3500, "Hop & Pop 3500"], [5500, "Hop & Pop 5500"]];
     if (am === "Hop & Pop") { if (ha) f.alt = ha; else if (+f.alt !== 3500 && +f.alt !== 5500) f.alt = 3500; if (!ha) h += sel("alt", f.alt, hopOpts); else h += '<p class="sf-n">Hop & Pop ' + D(ha) + "</p>"; }
     else if (am === "Full Altitude" || !am) { f.alt = 0; h += '<p class="sf-n">' + tx("sm_full") + "</p>"; }
@@ -1195,6 +1211,7 @@
   function yn(v) { return v ? tx("yes") : tx("no"); }
 
   var ICN = {
+    solo: '<path d="M3 10.500a9 9 0 0 1 18 0c-1.500-1.200-3-1.200-4.500 0-1.500-1.200-3-1.200-4.500 0-1.500-1.200-3-1.200-4.500 0C6 9.300 4.500 9.300 3 10.500z"/><path d="M3 10.500l9 9 9-9M12 10.500v9"/>', group: '<circle cx="9" cy="8" r="3.200"/><path d="M3 19.500c.6-3.300 3-5 6-5s5.400 1.700 6 5"/><circle cx="17" cy="9" r="2.600"/><path d="M16.500 14.300c2.400.1 4 1.600 4.500 4.200"/>', grad: '<path d="M2.500 9.500L12 5l9.500 4.500L12 14z"/><path d="M6.500 11.500v4.200c1.500 1.400 3.300 2 5.500 2s4-.6 5.500-2v-4.200M21.500 9.500v5"/>',
     loads: '<path d="M3 10.500a9 9 0 0 1 18 0c-1.500-1.200-3-1.200-4.500 0-1.500-1.200-3-1.200-4.500 0-1.500-1.200-3-1.200-4.500 0C6 9.300 4.500 9.300 3 10.500z"/><path d="M3 10.500l8 7.500M21 10.500l-8 7.500M12 10.500v7.500"/><circle cx="12" cy="19.800" r="1.700" fill="currentColor"/>',
     cal: '<rect x="3.500" y="5" width="17" height="15.500" rx="2.500"/><path d="M3.500 10h17M8 3v4M16 3v4"/>', drop: '<path d="M12 3.500s6 6.200 6 10.500a6 6 0 0 1-12 0C6 9.700 12 3.500 12 3.500z"/>', gauge: '<path d="M4 17a8.500 8.500 0 1 1 16 0"/><path d="M12 17l4-5"/>', layers: '<path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/>', rain: '<path d="M7 15a4 4 0 0 1-.6-8A6 6 0 0 1 18 8.500 3.500 3.500 0 0 1 17 15z"/><path d="M8 18l-1 2M12 18l-1 2M16 18l-1 2"/>',
     book: '<path d="M5 4.500A1.500 1.500 0 0 1 6.500 3H19v16H6.500A1.500 1.500 0 0 0 5 20.500z"/><path d="M5 20.500A1.500 1.500 0 0 0 6.500 22H19v-3M9 8h6M9 12h6"/>',
@@ -1467,10 +1484,11 @@
     if (a === "sfset") {
       var k2 = t.dataset.k, v2 = t.dataset.v;
       if (k2 === "mem") S.sf.mem[v2] = !S.sf.mem[v2];
-      else if (k2 === "stu") { var multi = S.sf.role === "Static Line" || S.sf.role === "IAD"; if (!multi) { var was2 = !!S.sf.stu[v2]; S.sf.stu = {}; S.sf.stu[v2] = !was2; } else S.sf.stu[v2] = !S.sf.stu[v2]; }
+      else if (k2 === "stu") { var multi = trainMulti(S.sf); if (!multi) { var was2 = !!S.sf.stu[v2]; S.sf.stu = {}; S.sf.stu[v2] = !was2; } else S.sf.stu[v2] = !S.sf.stu[v2]; }
       else {
         S.sf[k2] = v2;
-        if (k2 === "role" || (k2 === "mode" && v2 === "train" && S.sf.role)) { S.sf.stu = {}; S.tcands = null; authed("jumper_train_cands", { p_dz: S.dzSel || null, p_role: S.sf.role }).then(function (d) { S.tcands = d || []; S.noscroll = true; render(); }).catch(function () { S.tcands = []; S.noscroll = true; render(); }); }
+        if (k2 === "role") S.sf.tgt = "";
+        if (k2 === "role" || k2 === "tgt" || (k2 === "mode" && v2 === "train" && S.sf.role)) { if (k2 === "role" || k2 === "tgt") S.sf.stage = ""; S.sf.stu = {}; S.tcands = null; trainForm(); authed("jumper_train_cands", { p_dz: S.dzSel || null, p_role: trainKey(S.sf) }).then(function (d) { S.tcands = d || []; S.noscroll = true; render(); }).catch(function () { S.tcands = []; S.noscroll = true; render(); }); }
       }
       S.noscroll = true; render(); return true;
     }
@@ -1479,8 +1497,8 @@
       var f2 = S.sf, mem = [], opts = { disc: f2.disc, exit: +f2.alt ? "hop" : "full", alt: +f2.alt || 0, members: mem };
       if (f2.mode === "train") {
         var stu = []; for (var sk in f2.stu) if (f2.stu[sk]) stu.push(sk);
-        if (!f2.role || !f2.stage || !stu.length) { toast(tx("sm_e_train")); return true; }
-        opts.train = { role: f2.role, stage: f2.stage }; opts.students = stu; if (f2.role !== "Coach") opts.disc = "Belly";
+        if (!f2.role || (trainStages(f2, myRoles()).length && !f2.stage) || !stu.length) { toast(tx("sm_e_train")); return true; }
+        opts.train = { role: f2.role, stage: f2.stage || "", target: f2.tgt || "" }; opts.students = stu; if (!(f2.role === "Coach" && f2.tgt === "sky")) opts.disc = "Belly";
         selfDo(t.dataset.key, "jumper_self_add", { p_opts: opts, p_edit: false }); return true;
       }
       if (f2.mode === "group") {
@@ -1548,7 +1566,7 @@
   var BAR = "";
   var GMS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function topDate() { var n = new Date(), y = n.getFullYear(), m = n.getMonth() + 1, d = n.getDate(); if (L === "fa") { var j = g2j(y, m, d); return D(j[2]) + " " + JM[j[1] - 1] + " " + D(j[0]); } return d + " " + GMS[m - 1] + " " + y; }
-  var APPV = "71"; function fmtV(n) { n = parseInt(n, 10) || 1; var p = n - 1, mt = Math.floor(p / 30); return Math.floor(mt / 5) + "." + (mt % 5 + 1) + "." + (p % 30 + 1); }
+  var APPV = "72"; function fmtV(n) { n = parseInt(n, 10) || 1; var p = n - 1, mt = Math.floor(p / 30); return Math.floor(mt / 5) + "." + (mt % 5 + 1) + "." + (p % 30 + 1); }
   function viewShell() {
     BAR = ""; var forced = S.sess && S.sess.mustChange; if (isTandem() && S.tab !== "loads" && S.tab !== "set") S.tab = "loads";
     var body = forced ? pwBody() : (!S.dzSel && S.tab !== "set") ? viewDzPick() : S.tab === "loads" ? viewLoads() : S.tab === "log" ? viewLogTab() : S.tab === "set" ? viewSettings() : S.tab === "msgs" ? viewMsgs() : viewMe();
@@ -1652,21 +1670,30 @@
 
   /* Short guide, shown once after the first sign-in; can be skipped. */
   var TOUR = [
-    ["🪂", ["لودها", "Loads"], ["لودهای امروز دراپ‌زون، جای شما در لود و شمارش معکوس پرواز اینجاست. از همین‌جا چک‌این می‌کنید و خودتان در لود ثبت می‌شوید.", "Today's loads, your place on a load and the countdown are here. Check in and add yourself to a load from here."]],
-    ["🔔", ["اعلان‌ها و صدا", "Alerts and voice"], ["وقتی به لود اضافه شوید یا فراخوان ۲۰، ۱۵ و ۱۰ دقیقه برسد، خبر می‌دهیم و اعلام صوتی پخش می‌شود. از تنظیمات اعلان روی گوشی را روشن کنید.", "When you are added to a load or the 20, 15 and 10 minute calls come, you are told and the call is spoken. Turn on phone alerts in Settings."]],
-    ["💬", ["پیام‌ها", "Messages"], ["با منیفست و بقیه‌ی اسکای‌دایورها گفتگو کنید.", "Chat with the manifest and other skydivers."]],
-    ["📘", ["لاگ‌بوک", "Logbook"], ["پرش‌های انجام‌شده‌ی شما خودکار اینجا ثبت می‌شود.", "Your completed jumps are recorded here automatically."]],
-    ["👤", ["پروفایل", "Profile"], ["اطلاعات و مدارک شما؛ اگر چیزی تمام شده یا کم است، از همین‌جا بفرستید.", "Your details and documents; send anything missing or expired from here."]],
-    ["⚙️", ["تنظیمات", "Settings"], ["دراپ‌زون، زبان، صدا و رمز را اینجا عوض کنید. با عوض کردن دراپ‌زون، چک‌این شما هم خودکار جابه‌جا می‌شود.", "Change drop zone, language, sound and password here. Changing drop zone moves your check-in automatically."]]
+    [".tabs [data-tab=loads]", "loads", ["لودها", "Loads"], ["لودهای امروز، جای شما در لود و شمارش معکوس. چک‌این و ثبت در لود هم از همین‌جاست.", "Today's loads, your place and the countdown. Check in and add yourself here."]],
+    [".bellbtn", "alerts", ["اعلان‌ها و صدا", "Alerts and voice"], ["خبر اضافه شدن به لود و فراخوان ۲۰، ۱۵ و ۱۰ دقیقه، همراه با اعلام صوتی.", "Load news and the 20, 15 and 10 minute calls, spoken aloud."]],
+    [".tabs [data-tab=msgs]", "msgs", ["پیام‌ها", "Messages"], ["گفتگو با منیفست و بقیه‌ی اسکای‌دایورها.", "Chat with the manifest and other skydivers."]],
+    [".tabs [data-tab=log]", "book", ["لاگ‌بوک", "Logbook"], ["پرش‌های انجام‌شده‌ی شما خودکار اینجا ثبت می‌شود.", "Your completed jumps are recorded here automatically."]],
+    [".tabs [data-tab=me]", "user", ["پروفایل", "Profile"], ["اطلاعات و مدارک شما؛ چیزهای کم یا تمام‌شده را از همین‌جا بفرستید.", "Your details and documents; send anything missing from here."]],
+    [".tabs [data-tab=set]", "gear", ["تنظیمات", "Settings"], ["دراپ‌زون، زبان، صدا و رمز. با عوض کردن دراپ‌زون، چک‌این شما هم جابه‌جا می‌شود.", "Drop zone, language, sound and password. Changing drop zone moves your check-in."]]
   ];
   function tourShow() {
-    if (!S.sess || lsGet("mj_tour", false) || document.getElementById("tour")) return;
+    if (!S.sess || S.sess.mustChange || lsGet("mj_tour", false) || document.getElementById("tour") || !document.querySelector(".tabs")) return;
+    var steps = TOUR.filter(function (t) { return document.querySelector(t[0]); });
+    if (!steps.length) return;
     var i = 0, box = document.createElement("div"); box.id = "tour"; box.className = "tour";
     function draw() {
-      var st = TOUR[i], fa = L === "fa";
-      box.innerHTML = '<div class="tour-card" dir="' + (fa ? "rtl" : "ltr") + '"><div class="tour-ic">' + st[0] + '</div><b>' + st[1][fa ? 0 : 1] + '</b><p>' + st[2][fa ? 0 : 1] + '</p><div class="tour-dots">' + TOUR.map(function (_, k) { return '<i class="' + (k === i ? "on" : "") + '"></i>'; }).join("") + '</div><div class="tour-btns"><button type="button" data-t="skip">' + tx("tour_skip") + '</button><button type="button" class="pri" data-t="next">' + tx(i === TOUR.length - 1 ? "tour_done" : "tour_next") + "</button></div></div>";
+      var st = steps[i], fa = L === "fa", el = document.querySelector(st[0]);
+      var r = el ? el.getBoundingClientRect() : null, pad = 6, vw = window.innerWidth, vh = window.innerHeight, W = Math.min(320, vw - 24);
+      var ring = r ? '<div class="tour-ring" style="left:' + (r.left - pad) + "px;top:" + (r.top - pad) + "px;width:" + (r.width + pad * 2) + "px;height:" + (r.height + pad * 2) + 'px"></div>' : '<div class="tour-dim"></div>';
+      var cx = r ? r.left + r.width / 2 : vw / 2, below = r ? (r.top + r.height / 2 < vh / 2) : true;
+      var left = Math.min(Math.max(12, cx - W / 2), vw - W - 12);
+      var pos = !r ? "left:" + left + "px;top:" + (vh / 2 - 90) + "px" : below ? "left:" + left + "px;top:" + (r.bottom + pad + 14) + "px" : "left:" + left + "px;bottom:" + (vh - r.top + pad + 14) + "px";
+      var ax = Math.min(Math.max(16, cx - left - 6), W - 28);
+      box.innerHTML = ring + '<div class="tour-card ' + (r ? (below ? "at" : "ab") : "") + '" dir="' + (fa ? "rtl" : "ltr") + '" style="width:' + W + "px;" + pos + ";--ax:" + ax + 'px"><div class="tour-head"><span class="tour-ic">' + ic(st[1]) + "</span><b>" + st[2][fa ? 0 : 1] + "</b><small>" + D(i + 1) + " " + (fa ? "از" : "of") + " " + D(steps.length) + "</small></div><p>" + st[3][fa ? 0 : 1] + '</p><div class="tour-btns"><button type="button" data-t="skip">' + tx("tour_skip") + "</button>" + (i ? '<button type="button" data-t="back">' + tx("tour_back") + "</button>" : "") + '<button type="button" class="pri" data-t="next">' + tx(i === steps.length - 1 ? "tour_done" : "tour_next") + "</button></div></div>";
     }
-    box.addEventListener("click", function (e) { var b = e.target.closest("[data-t]"); if (!b) return; if (b.dataset.t === "next" && i < TOUR.length - 1) { i++; draw(); return; } lsSet("mj_tour", true); box.remove(); });
+    box.addEventListener("click", function (e) { var b = e.target.closest("[data-t]"); if (!b) return; if (b.dataset.t === "back" && i > 0) { i--; draw(); return; } if (b.dataset.t === "next" && i < steps.length - 1) { i++; draw(); return; } if (b.dataset.t === "skip" || b.dataset.t === "next") { lsSet("mj_tour", true); box.remove(); } });
+    window.addEventListener("resize", function () { if (box.isConnected) draw(); });
     draw(); document.body.appendChild(box);
   }
   setInterval(tourShow, 1500);
