@@ -269,3 +269,6 @@ body.isdone .done h2 { font-size: 22px; margin: 2px 0 6px; }
 body.isdone .done p { margin: 6px 0; font-size: 14px; line-height: 1.8; color: #dfe6d8; }
 body.isdone .done .ref { font-size: 20px; margin: 8px 0 6px; padding: 6px 16px; }
 body.isdone .done .submit { margin-top: 10px; }
+/* Feels like an app (registration page too) */
+html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+input, textarea, select { -webkit-user-select: text; user-select: text; }

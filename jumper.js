@@ -21,7 +21,7 @@
     sm_trk: ["موقعیت خروج Tracking", "Tracking exit position"], sm_mem: ["هم‌گروهی‌ها (چک‌این‌شده‌های گروه‌های چت شما)", "Group members (checked-in people from your chat groups)"], sm_nomem: ["هنوز کسی دیگر چک‌این نکرده است.", "Nobody else has checked in yet."],
     sm_go: ["ارسال برای مانیفست", "Send to manifest"], sm_cancel: ["انصراف", "Cancel"], sm_e_need_checkin: ["اول چک‌این کن.", "Check in first."], sm_e_busy: ["شما همین حالا روی یک لود دیگر هستید.", "You are already on another load."],
     sm_e_busy_member: ["یکی از هم‌گروهی‌ها روی لود دیگری است.", "A group member is already on another load."], sm_e_bad_member: ["یکی از هم‌گروهی‌ها چک‌این نیست.", "A group member is not checked in."], sm_e_checked_elsewhere: ["امروز در دراپ‌زون دیگری چک‌این شده‌ای.", "Checked in at another drop zone."],
-    sm_e_bad_opts: ["گزینه‌ها درست نیست.", "Invalid options."], sm_e_too_many: ["تعداد زیاد است.", "Too many people."], sm_e_group: ["حداقل یک هم‌گروهی انتخاب کن.", "Pick at least one group member."],
+    sm_e_bad_opts: ["گزینه‌ها درست نیست.", "Invalid options."], sm_e_too_many: ["تعداد زیاد است.", "Too many people."], sm_e_no_rating: ["این نقش در پرونده‌ی شما ثبت نشده است.", "This rating is not on your record."], sm_e_group: ["حداقل یک هم‌گروهی انتخاب کن.", "Pick at least one group member."],
     sm_edit: ["ویرایش پرش من", "Edit my jump"], sm_team: ["تیم", "Team"], sm_newteam: ["＋ تیم جدید", "＋ New team"], sm_pick: ["هم‌گروهی‌ها (چک‌این‌شده‌ها)", "Team members (checked in)"], sm_people: ["نفر", "people"], sm_delteam: ["حذف این تیم", "Delete this team"],
     sm_done: ["به لود {n} اضافه شدید ✓", "You were added to load {n} ✓"], sm_done2: ["ترتیب خروج (Exit order) خود را بررسی کنید.", "Check your exit order."], sm_done_e: ["پرش شما در لود {n} تغییر کرد ✓", "Your jump on load {n} was updated ✓"], sm_ord: ["ترتیب خروج شما:", "Your exit order:"],
     sm_save: ["ثبت تغییر", "Save changes"],
@@ -138,6 +138,17 @@
   }
 
   /* ---------- names / profile helpers ---------- */
+  (function () { var N = {
+      exit_note: ["ترتیب خروج همان شماره‌ی ردیف‌های این فهرست است و خودکار تعیین می‌شود؛ هر کس به لود اضافه شود، جایش در این ترتیب خودکار مشخص می‌شود.", "Exit order follows the row numbers in this list and is set automatically; anyone added to the load is placed in this order automatically."],
+      d_TBB: ["قبل از بلی", "Before belly"], d_TAB: ["بعد از بلی", "After belly"], d_TBF: ["قبل از فری‌فلای", "Before freefly"], d_TAF: ["بعد از فری‌فلای", "After freefly"], d_TAS: ["بعد از شاگرد سولو", "After solo student"],
+      d_MS: ["سمت اصلی", "Main side"], d_RS: ["سمت رزرو", "Reserve side"], d_HOP: ["هاپ‌اند‌پاپ", "Hop & Pop"],
+      sm_train: ["آموزشی", "Training"], sm_role: ["نقش شما", "Your role"], sm_stage: ["مرحله", "Stage"], sm_students: ["شاگرد / مسافر", "Student / passenger"], sm_nostu: ["کسی برای این نقش پیدا نشد.", "Nobody found for this role."],
+      sm_e_train: ["نقش، مرحله و دست‌کم یک نفر را انتخاب کن.", "Choose the role, the stage and at least one person."], sm_one: ["برای این نقش فقط یک نفر.", "One person for this role."],
+      sm_e_no_rating: ["این نقش در پرونده‌ی شما ثبت نشده است.", "This rating is not on your record."], ci_move: ["خروج از آن دراپ‌زون", "Leave that drop zone"],
+      tour_skip: ["رد کردن راهنما", "Skip the guide"], tour_next: ["بعدی", "Next"], tour_done: ["شروع", "Start"],
+      fixgate_h: ["پرونده‌ی شما برای اصلاح برگشته است", "Your record was sent back for corrections"], fixgate_t: ["تا موردهای خواسته‌شده را اصلاح نکنید، نمی‌توانید در لود ثبت شوید.", "You cannot join loads until you correct the requested items."], fixgate_b: ["اصلاح پرونده", "Correct my record"]
+    }; for (var k in N) TX[k] = N[k]; })();
+  function detTxt(v) { v = noCam(v); if (!v) return ""; var parts = v.split(/\s+/), out = [], ok = true; parts.forEach(function (c) { if (TX["d_" + c]) out.push(tx("d_" + c)); else ok = false; }); return ok ? out.join("، ") : ""; }
   function ext() { return (S.me && S.me.ext) || {}; }
   function prof() { return (S.me && S.me.profile) || {}; }
   function personName() {
@@ -159,8 +170,23 @@
   var VA = null, VQ = Promise.resolve();
   var SIL = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="; function vUnlock() { try { if (!VA) { VA = new Audio(); VA.preload = "auto"; } VA.src = SIL; var pr = VA.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } }
   ["touchstart", "touchend", "pointerdown", "click", "keydown"].forEach(function (n) { document.addEventListener(n, function () { if (!VA || VA.paused) vUnlock(); }, true); });
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) { pinging = false; try { ping(); } catch (e) { /* ignore */ } } });
-  function playClip(name) {
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { pinging = false; try { ping(); } catch (e) { /* ignore */ } var pc = S.pendCall; if (pc && Date.now() - pc.at < 5 * 60000) { S.pendCall = null; setTimeout(function () { speakCall(pc.n, pc.m); }, 600); } } });
+  var BUF = {};
+  function acGet() { try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) { /* ignore */ } AC = AC || new (window.AudioContext || window.webkitAudioContext)(); return AC; }
+  function acUnlock() { try { var c = acGet(); if (c.state !== "running") c.resume(); var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) { /* ignore */ } }
+  ["touchend", "pointerup", "click", "keydown"].forEach(function (n) { document.addEventListener(n, acUnlock, true); });
+  function playBuf(name) {
+    return new Promise(function (res) {
+      try {
+        var c = acGet(); if (c.state !== "running") c.resume();
+        var go = function (buf) { var s2 = c.createBufferSource(); s2.buffer = buf; s2.connect(c.destination); s2.onended = function () { res(true); }; s2.start(0); setTimeout(function () { res(true); }, (buf.duration + 1) * 1000); };
+        if (BUF[name]) return go(BUF[name]);
+        fetch("voice/" + name + ".mp3").then(function (r) { if (!r.ok) throw new Error("x"); return r.arrayBuffer(); }).then(function (ab) { return new Promise(function (ok, bad) { c.decodeAudioData(ab, ok, bad); }); }).then(function (buf) { BUF[name] = buf; go(buf); }).catch(function () { res(false); });
+      } catch (e) { res(false); }
+    });
+  }
+  function playClip(name) { return playBuf(name).then(function (ok) { return ok || playClip0(name); }); }
+  function playClip0(name) {
     return new Promise(function (res) {
       try {
         if (!VA) VA = new Audio(); var a = VA, done = false;
@@ -234,7 +260,7 @@
     S.notes.unshift({ id: id, key: key, vars: vars || {}, icon: icon || "🔔", at: Date.now(), read: false, go: go || null });
     saveNotes();
     beep();
-    if (key === "n_call" && vars) setTimeout(function () { speakCall(vars.n, vars.m); }, 700);
+    if (key === "n_call" && vars) { if (document.hidden) S.pendCall = { n: vars.n, m: vars.m, at: Date.now() }; else setTimeout(function () { speakCall(vars.n, vars.m); }, 700); }
     if (!pushActive() && typeof Notification !== "undefined" && Notification.permission === "granted" && document.hidden) {
       var body = fmt(tx(key), vars || {});
       try { if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(function (reg) { reg.showNotification("Manifest", { body: body, icon: "icon-192.png", badge: "icon-192.png", tag: id }); }); else new Notification("Manifest", { body: body, icon: "icon-192.png" }); } catch (e) { /* ignore */ }
@@ -387,7 +413,13 @@
   document.addEventListener("change", function (ev) { var t0 = ev.target; if (t0 && t0.dataset && t0.dataset.pk) { var v0 = t0.value; if (!v0) return; if (S.peer === "pick") { openChat(v0); return; } var st0 = S.gadd || S.gnew; if (st0) { st0.sel[v0] = 1; t0.value = ""; var pl0 = document.getElementById("plist"); if (pl0) pl0.innerHTML = gpickList(); var cb0 = document.getElementById("gcbtn"); if (cb0) cb0.textContent = (S.gadd ? tx("g_add") : tx("g_create")) + " (" + D(gSelCount()) + ")"; } return; } var t = ev.target; if (!t || !t.dataset || !t.dataset.sel || !S.sf) return; S.sf[t.dataset.sel] = t.value; S.noscroll = true; render(); });
   document.addEventListener("click", function (ev) {
     var t = ev.target.closest && ev.target.closest("[data-dzpick],[data-dzleave]"); if (!t) return;
-    if (t.dataset.dzpick) { S.dzSel = t.dataset.dzpick; lsSet(LSK.dz, S.dzSel); S.tab = "loads"; S.anim = true; refreshLoads().then(render); render(); return; }
+    if (t.dataset.dzpick) {
+      var nd = t.dataset.dzpick, was = S.self && S.self.ci;
+      S.dzSel = nd; lsSet(LSK.dz, S.dzSel); S.tab = "loads"; S.anim = true;
+      // Checked in somewhere else today: leave that drop zone and check in here.
+      if (was && was !== nd) authed("jumper_checkin_move", { p_dz: nd }).then(refreshSelf).then(function () { S.noscroll = true; render(); }).catch(function (e) { toast(smMsg(e.code)); });
+      refreshLoads().then(render); render(); return;
+    }
     S.dzSel = ""; lsSet(LSK.dz, ""); S.loads = normLoads([]); S.tab = "loads"; S.anim = true; refreshDz().then(render); render();
   });
   function role() { return ext().skydiverCategory || ""; }
@@ -518,7 +550,7 @@
     return h;
   }
 
-  function smMsg(code) { var k = "sm_e_" + String(code || "").replace(/^.*?(self_off|not_skydiver|slow_down|closed|full|net|need_checkin|busy_member|busy|bad_member|checked_elsewhere|bad_opts|too_many).*$/, "$1"); return TX[k] ? tx(k) : tx("sm_e_x"); }
+  function smMsg(code) { var k = "sm_e_" + String(code || "").replace(/^.*?(self_off|not_skydiver|slow_down|closed|full|net|need_checkin|busy_member|busy|bad_member|checked_elsewhere|bad_opts|too_many|no_rating).*$/, "$1"); return TX[k] ? tx(k) : tx("sm_e_x"); }
   function whyMsg(w) { w = String(w || ""); if (w === "off") return tx("sm_e_self_off"); if (/^(not_skydiver|closed|full|busy)$/.test(w)) return tx("sm_e_" + w); if (w === "no_load") return tx("sm_e_closed"); if (w === "not_on_load") return tx("sm_e_x"); return tx("sm_e_x") + (w ? " (" + esc(w.slice(0, 90)) + ")" : ""); }
   function selfSeenCheck(d) {
     var r = (d && d.req) || [], first = !S.selfSeen; S.selfSeen = S.selfSeen || {};
@@ -542,8 +574,34 @@
   function opt(k, v, on, label) { return '<button type="button" class="opt' + (on ? " on" : "") + '" data-act="sfset" data-k="' + k + '" data-v="' + esc(String(v)) + '">' + esc(label === undefined ? String(v) : label) + "</button>"; }
   function sel(k, val, opts) { return '<select class="sf-sel" data-sel="' + k + '">' + opts.map(function (o) { return '<option value="' + esc(String(o[0])) + '"' + (String(o[0]) === String(val) ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>"; }
   var DABR = { Belly: "BF", Tracking: "TRK", Freefly: "FF", Wingsuit: "WS", "Canopy Piloting": "CP", "Canopy Formation": "CF", Accuracy: "AC", "Camera Flyer": "CAM" }, DLAB = { Belly: "Belly Fly", Tracking: "Tracking", Freefly: "Freefly", Wingsuit: "Wingsuit", "Canopy Piloting": "Canopy Piloting", "Canopy Formation": "Canopy Formation", Accuracy: "Accuracy", "Camera Flyer": "Camera" };
+  /* Roles this person may lead on a training jump (from their record), with short codes like the discipline tiles. */
+  var TROLES = [["Coach", "COACH", "کوچ", "Coach"], ["AFF", "AFF I", "AFF اینستراکتور", "AFF Instructor"], ["Tandem", "TM I", "تندم اینستراکتور", "Tandem Instructor"], ["Static Line", "SL I", "استاتیک‌لاین اینستراکتور", "Static Line Instructor"], ["IAD", "IAD I", "IAD اینستراکتور", "IAD Instructor"]];
+  var TSTAGES = { AFF: ["CAT - A", "CAT - B", "CAT - C1", "CAT - C2", "CAT - D1", "CAT - D2", "CAT - E1", "CAT - E2"], "Static Line": ["CAT - A1", "CAT - A2", "CAT - B1", "CAT - B2", "CAT - B3", "CAT - C1", "CAT - C2", "CAT - C3", "CAT - D1", "CAT - D2", "CAT - D3", "CAT - E1", "CAT - E2"], Tandem: ["CAT - A", "CAT - B"], Coach: ["CAT - F3", "CAT - F4", "CAT - G1", "CAT - G2", "CAT - G3", "CAT - H1", "CAT - H2"] };
+  TSTAGES.IAD = TSTAGES["Static Line"];
+  function myRoles() {
+    var p = prof(), e = ext(), t = function (v) { return v === true || v === 1 || v === "1" || v === "true"; }, out = [];
+    if (t(p.coach) || t(e.wingsuitCoach) || t(e.canopyCoach) || t(e.coach)) out.push("Coach");
+    if (t(p.aff_instructor) || t(e.affInstructor)) out.push("AFF");
+    if (t(p.tandem_instructor) || t(e.tandemInstructor)) out.push("Tandem");
+    if (t(p.static_line_instructor) || t(e.staticLineInstructor)) out.push("Static Line");
+    if (t(p.iad_instructor) || t(e.iadInstructor)) out.push("IAD");
+    return out;
+  }
+  function trainForm() {
+    var f = S.sf, mine = myRoles(), h = '<div class="sf-l">' + tx("sm_role") + '</div><div class="sf-disc">' + TROLES.filter(function (r) { return mine.indexOf(r[0]) >= 0; }).map(function (r) { return '<button type="button" class="dchip' + (f.role === r[0] ? " on" : "") + '" data-act="sfset" data-k="role" data-v="' + esc(r[0]) + '"><b>' + r[1] + "</b><small>" + (L === "fa" ? r[2] : r[3]) + "</small></button>"; }).join("") + "</div>";
+    if (!f.role) return h;
+    var st = TSTAGES[f.role] || []; if (st.indexOf(f.stage) < 0) f.stage = st[0] || "";
+    if (f.role === "Coach" && mine.indexOf("AFF") >= 0 && st.indexOf("A-License Check Jump") < 0) st = st.concat(["A-License Check Jump"]);
+    h += '<div class="sf-l">' + tx("sm_stage") + '</div><div class="sf-r">' + st.map(function (x) { return opt("stage", x, f.stage === x, x.replace("CAT - ", "")); }).join("") + "</div>";
+    var c = S.tcands || null; h += '<div class="sf-l">' + tx("sm_students") + (f.role === "Static Line" || f.role === "IAD" ? "" : " · " + tx("sm_one")) + '</div><div class="sf-r">';
+    h += c === null ? '<span class="muted small">…</span>' : c.length ? c.map(function (m) { return opt("stu", m.h, !!f.stu[m.h], L === "fa" ? (m.n || m.en) : (m.en || m.n)); }).join("") : '<span class="muted small">' + tx("sm_nostu") + "</span>";
+    return h + "</div>";
+  }
   function selfForm(key) {
-    var f = S.sf, h = '<div class="sf"><div class="sf-seg2">' + opt("mode", "solo", f.mode === "solo", "\uD83E\uDE82 " + tx("sm_solo")) + opt("mode", "group", f.mode === "group", "\uD83D\uDC65 " + tx("sm_group")) + '</div><div class="sf-l">' + tx("sm_f_disc") + '</div><div class="sf-disc">' + DISCS.map(function (d) { return '<button type="button" class="dchip' + (f.disc === d ? " on" : "") + '" data-act="sfset" data-k="disc" data-v="' + esc(d) + '"><b>' + DABR[d] + "</b><small>" + DLAB[d] + "</small></button>"; }).join("") + "</div>";
+    var f = S.sf, canTrain = myRoles().length > 0;
+    var h = '<div class="sf"><div class="sf-seg2' + (canTrain ? " three" : "") + '">' + opt("mode", "solo", f.mode === "solo", "\uD83E\uDE82 " + tx("sm_solo")) + opt("mode", "group", f.mode === "group", "\uD83D\uDC65 " + tx("sm_group")) + (canTrain && !f.edit ? opt("mode", "train", f.mode === "train", "\uD83C\uDF93 " + tx("sm_train")) : "") + "</div>";
+    if (f.mode === "train") h += trainForm();
+    if (f.mode !== "train" || f.role === "Coach") h += '<div class="sf-l">' + tx("sm_f_disc") + '</div><div class="sf-disc">' + DISCS.map(function (d) { return '<button type="button" class="dchip' + (f.disc === d ? " on" : "") + '" data-act="sfset" data-k="disc" data-v="' + esc(d) + '"><b>' + DABR[d] + "</b><small>" + DLAB[d] + "</small></button>"; }).join("") + "</div>";
     var ld = findLoad(key), am = ld && ld.l.am, ha = ld && ld.l.ha, hopOpts = [[3500, "Hop & Pop 3500"], [5500, "Hop & Pop 5500"]];
     if (am === "Hop & Pop") { if (ha) f.alt = ha; else if (+f.alt !== 3500 && +f.alt !== 5500) f.alt = 3500; if (!ha) h += sel("alt", f.alt, hopOpts); else h += '<p class="sf-n">Hop & Pop ' + D(ha) + "</p>"; }
     else if (am === "Full Altitude" || !am) { f.alt = 0; h += '<p class="sf-n">' + tx("sm_full") + "</p>"; }
@@ -576,7 +634,7 @@
   }
   function ciBar() {
     var sf = S.self; if (!sf || !sf.can || !sf.enabled || isTandem()) return "";
-    if (sf.ci && sf.ci !== sf.dz) return '<div class="cistrip warn"><span class="cii">!</span><span class="grow"><b>' + tx("sm_ci_else") + "</b></span></div>";
+    if (sf.ci && sf.ci !== sf.dz) return '<div class="cistrip warn"><span class="cii">!</span><span class="grow"><b>' + tx("sm_ci_else") + '</b></span><button type="button" class="ci-b" data-act="cimove">' + tx("ci_move") + "</button></div>";
     if (sf.ci) return '<div class="cistrip on"><span class="cii">✓</span><span class="grow"><b>' + tx("sm_ci_ok") + '</b></span><button type="button" class="ci-b ghost" data-act="ciundo">' + tx("sm_ci_undo") + "</button></div>";
     return '<div class="cistrip"><span class="cii">…</span><span class="grow"><b>' + tx("sm_ci_off_h") + '</b></span><button type="button" class="ci-b" data-act="ci">' + tx("sm_ci") + "</button></div>";
   }
@@ -599,10 +657,11 @@
     var l = x.l, slots = l.slots || [], free = Math.max(0, (l.cap || 0) - slots.length);
     var h = '<div class="modal" data-act="closemodal"><div class="sheet paperwrap"><div class="paper"><div class="pp-band"><button class="pp-x" data-act="closemodal">✕</button><b class="pp-t">' + tx("load") + " " + D(l.n) + "</b></div>";
     if (l.cs === "Running" && l.end && remaining(l) > 0) h += '<div class="pp-time"><span class="count sm" data-end="' + l.end + '">' + mmss(remaining(l)) + "</span> " + tx("leaves") + "</div>";
+    h += '<div class="exit-note">' + tx("exit_note") + "</div>";
     h += '<div class="pp-tbl"><div class="pp-r pp-h"><span>#</span><span>' + tx("p_name") + "</span><span>" + tx("g_lic") + "</span><span>" + tx("p_jt") + "</span><span>" + tx("p_det") + "</span><span>" + tx("log_alt") + "</span></div>";
     h += slots.length ? slots.map(function (s2, i) {
       var nm = shortName(L === "fa" ? (s2.fa || s2.en) : (s2.en || s2.fa)), me = S.me && s2.u === S.me.uid;
-      return '<div class="pp-r' + (me ? " me" : "") + '"><span>' + D(i + 1) + "</span><span class=\"pp-nm\">" + esc(noCam(nm)) + "</span><span>" + esc(D(licNo(s2.lic))) + "</span><span>" + esc(jtAb(noCam(s2.jt)) || "—") + "</span><span>" + esc(noCam(s2.d)) + "</span><span>" + (s2.alt ? D(s2.alt) : "—") + "</span></div>";
+      return '<div class="pp-r' + (me ? " me" : "") + '"><span>' + D(i + 1) + "</span><span class=\"pp-nm\">" + esc(noCam(nm)) + "</span><span>" + esc(D(licNo(s2.lic))) + "</span><span>" + esc(jtAb(noCam(s2.jt)) || "—") + "</span><span>" + (esc(detTxt(s2.d)) || "—") + "</span><span>" + (s2.alt ? D(s2.alt) : "—") + "</span></div>";
     }).join("") : '<div class="pp-none">' + tx("none_on") + "</div>";
     return h + "</div>" + selfBlock(x) + "</div></div></div>";
   }
@@ -1402,12 +1461,28 @@
     if (a === "openload") { S.modal = t.dataset.key; render(); refreshSelf(); return true; }
     if (a === "ci") { ciDo("jumper_checkin_do", { p_dz: S.dzSel || null }); return true; }
     if (a === "ciundo") { ciDo("jumper_checkin_undo", {}); return true; }
-    if (a === "sfopen") { S.sf = { key: t.dataset.key, edit: !!t.dataset.edit, mode: "solo", disc: "Belly", alt: 0, team: "new", mem: {} }; var tm0 = teamsGet(); if (tm0.length) S.sf.team = tm0[0].id; S.cands = []; authed("jumper_self_cands", { p_dz: S.dzSel || null }).then(function (d) { S.cands = d || []; S.noscroll = true; render(); }).catch(function () {}); S.noscroll = true; render(); return true; }
+    if (a === "cimove") { ciDo("jumper_checkin_move", { p_dz: S.dzSel || (S.self && S.self.dz) || null }); return true; }
+    if (a === "sfopen") { S.sf = { key: t.dataset.key, edit: !!t.dataset.edit, mode: "solo", disc: "Belly", alt: 0, team: "new", mem: {}, role: "", stage: "", stu: {} }; var tm0 = teamsGet(); if (tm0.length) S.sf.team = tm0[0].id; S.cands = []; authed("jumper_self_cands", { p_dz: S.dzSel || null }).then(function (d) { S.cands = d || []; S.noscroll = true; render(); }).catch(function () {}); S.noscroll = true; render(); return true; }
     if (a === "sfx") { S.sf = null; S.noscroll = true; render(); return true; }
-    if (a === "sfset") { var k2 = t.dataset.k, v2 = t.dataset.v; if (k2 === "mem") S.sf.mem[v2] = !S.sf.mem[v2]; else S.sf[k2] = v2; S.noscroll = true; render(); return true; }
+    if (a === "sfset") {
+      var k2 = t.dataset.k, v2 = t.dataset.v;
+      if (k2 === "mem") S.sf.mem[v2] = !S.sf.mem[v2];
+      else if (k2 === "stu") { var multi = S.sf.role === "Static Line" || S.sf.role === "IAD"; if (!multi) { var was2 = !!S.sf.stu[v2]; S.sf.stu = {}; S.sf.stu[v2] = !was2; } else S.sf.stu[v2] = !S.sf.stu[v2]; }
+      else {
+        S.sf[k2] = v2;
+        if (k2 === "role" || (k2 === "mode" && v2 === "train" && S.sf.role)) { S.sf.stu = {}; S.tcands = null; authed("jumper_train_cands", { p_dz: S.dzSel || null, p_role: S.sf.role }).then(function (d) { S.tcands = d || []; S.noscroll = true; render(); }).catch(function () { S.tcands = []; S.noscroll = true; render(); }); }
+      }
+      S.noscroll = true; render(); return true;
+    }
     if (a === "teamdel") { var tl = teamsGet().filter(function (t2) { return t2.id !== t.dataset.tid; }); lsSet("mj_teams", tl); var nx = tl[0] ? tl[0].id : "new"; S.sf.team = nx; S.noscroll = true; render(); return true; }
     if (a === "sfgo") {
       var f2 = S.sf, mem = [], opts = { disc: f2.disc, exit: +f2.alt ? "hop" : "full", alt: +f2.alt || 0, members: mem };
+      if (f2.mode === "train") {
+        var stu = []; for (var sk in f2.stu) if (f2.stu[sk]) stu.push(sk);
+        if (!f2.role || !f2.stage || !stu.length) { toast(tx("sm_e_train")); return true; }
+        opts.train = { role: f2.role, stage: f2.stage }; opts.students = stu; if (f2.role !== "Coach") opts.disc = "Belly";
+        selfDo(t.dataset.key, "jumper_self_add", { p_opts: opts, p_edit: false }); return true;
+      }
       if (f2.mode === "group") {
         var tms = teamsGet(), use = null; if (tms.length) tms.forEach(function (t2) { if (t2.id === f2.team) use = t2; });
         if (use) use.m.forEach(function (m) { mem.push(m.h); });
@@ -1473,7 +1548,7 @@
   var BAR = "";
   var GMS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function topDate() { var n = new Date(), y = n.getFullYear(), m = n.getMonth() + 1, d = n.getDate(); if (L === "fa") { var j = g2j(y, m, d); return D(j[2]) + " " + JM[j[1] - 1] + " " + D(j[0]); } return d + " " + GMS[m - 1] + " " + y; }
-  var APPV = "70"; function fmtV(n) { n = parseInt(n, 10) || 1; var p = n - 1, mt = Math.floor(p / 30); return Math.floor(mt / 5) + "." + (mt % 5 + 1) + "." + (p % 30 + 1); }
+  var APPV = "71"; function fmtV(n) { n = parseInt(n, 10) || 1; var p = n - 1, mt = Math.floor(p / 30); return Math.floor(mt / 5) + "." + (mt % 5 + 1) + "." + (p % 30 + 1); }
   function viewShell() {
     BAR = ""; var forced = S.sess && S.sess.mustChange; if (isTandem() && S.tab !== "loads" && S.tab !== "set") S.tab = "loads";
     var body = forced ? pwBody() : (!S.dzSel && S.tab !== "set") ? viewDzPick() : S.tab === "loads" ? viewLoads() : S.tab === "log" ? viewLogTab() : S.tab === "set" ? viewSettings() : S.tab === "msgs" ? viewMsgs() : viewMe();
@@ -1565,4 +1640,34 @@
   render();
   setTimeout(finishBoot, 6000);
   if (S.sess) { var rp = refreshAll(); rp.then(startPolling); rp.then(finishBoot, finishBoot); } else finishBoot();
+
+  /* A new day (Tehran time): everybody is checked out automatically (check-ins are kept per day), so the screen is refreshed at midnight. */
+  var dayNow = todayTehran();
+  setInterval(function () { var d = todayTehran(); if (d !== dayNow) { dayNow = d; S.sf = null; S.modal = ""; if (S.sess) refreshAll(); } }, 30000);
+
+  /* Feels like an app: no text-selection pop-up on long press and no pinch / double-tap zoom. */
+  document.addEventListener("gesturestart", function (e) { e.preventDefault(); }, { passive: false });
+  document.addEventListener("touchmove", function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  var lastTap = 0; document.addEventListener("touchend", function (e) { var now = Date.now(); if (now - lastTap < 320 && !(e.target.closest && e.target.closest("input,textarea,select"))) e.preventDefault(); lastTap = now; }, { passive: false });
+
+  /* Short guide, shown once after the first sign-in; can be skipped. */
+  var TOUR = [
+    ["🪂", ["لودها", "Loads"], ["لودهای امروز دراپ‌زون، جای شما در لود و شمارش معکوس پرواز اینجاست. از همین‌جا چک‌این می‌کنید و خودتان در لود ثبت می‌شوید.", "Today's loads, your place on a load and the countdown are here. Check in and add yourself to a load from here."]],
+    ["🔔", ["اعلان‌ها و صدا", "Alerts and voice"], ["وقتی به لود اضافه شوید یا فراخوان ۲۰، ۱۵ و ۱۰ دقیقه برسد، خبر می‌دهیم و اعلام صوتی پخش می‌شود. از تنظیمات اعلان روی گوشی را روشن کنید.", "When you are added to a load or the 20, 15 and 10 minute calls come, you are told and the call is spoken. Turn on phone alerts in Settings."]],
+    ["💬", ["پیام‌ها", "Messages"], ["با منیفست و بقیه‌ی اسکای‌دایورها گفتگو کنید.", "Chat with the manifest and other skydivers."]],
+    ["📘", ["لاگ‌بوک", "Logbook"], ["پرش‌های انجام‌شده‌ی شما خودکار اینجا ثبت می‌شود.", "Your completed jumps are recorded here automatically."]],
+    ["👤", ["پروفایل", "Profile"], ["اطلاعات و مدارک شما؛ اگر چیزی تمام شده یا کم است، از همین‌جا بفرستید.", "Your details and documents; send anything missing or expired from here."]],
+    ["⚙️", ["تنظیمات", "Settings"], ["دراپ‌زون، زبان، صدا و رمز را اینجا عوض کنید. با عوض کردن دراپ‌زون، چک‌این شما هم خودکار جابه‌جا می‌شود.", "Change drop zone, language, sound and password here. Changing drop zone moves your check-in automatically."]]
+  ];
+  function tourShow() {
+    if (!S.sess || lsGet("mj_tour", false) || document.getElementById("tour")) return;
+    var i = 0, box = document.createElement("div"); box.id = "tour"; box.className = "tour";
+    function draw() {
+      var st = TOUR[i], fa = L === "fa";
+      box.innerHTML = '<div class="tour-card" dir="' + (fa ? "rtl" : "ltr") + '"><div class="tour-ic">' + st[0] + '</div><b>' + st[1][fa ? 0 : 1] + '</b><p>' + st[2][fa ? 0 : 1] + '</p><div class="tour-dots">' + TOUR.map(function (_, k) { return '<i class="' + (k === i ? "on" : "") + '"></i>'; }).join("") + '</div><div class="tour-btns"><button type="button" data-t="skip">' + tx("tour_skip") + '</button><button type="button" class="pri" data-t="next">' + tx(i === TOUR.length - 1 ? "tour_done" : "tour_next") + "</button></div></div>";
+    }
+    box.addEventListener("click", function (e) { var b = e.target.closest("[data-t]"); if (!b) return; if (b.dataset.t === "next" && i < TOUR.length - 1) { i++; draw(); return; } lsSet("mj_tour", true); box.remove(); });
+    draw(); document.body.appendChild(box);
+  }
+  setInterval(tourShow, 1500);
 })();

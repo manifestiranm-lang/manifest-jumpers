@@ -887,3 +887,29 @@ html[dir=ltr] .c2-cd { right: 14px; }
 input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 1000px #0b130e inset; -webkit-text-fill-color: #f4f5ef; caret-color: #f4f5ef; transition: background-color 9999s ease-out 0s; }
 /* the check-in strip always stays on one line */
 .cistrip b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: clamp(11.5px, 3.3vw, 13px); }
+
+/* ---- 0.5.4 ---- */
+/* Feels like an app: no long-press text selection, no tap flash, no double-tap zoom */
+html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+/* Profile photo: rounded rectangle, the whole picture shown */
+.avatar { border-radius: 14px !important; }
+img.avatar { object-fit: contain !important; background: #eef2ec; width: 64px; height: 78px; }
+.prow img.avatar { width: 48px; height: 58px; }
+/* Exit order note above the load table */
+.exit-note { margin: 10px 12px 8px; padding: 8px 12px; border-radius: 10px; background: rgba(242,140,40,.12); border: 1px solid rgba(242,140,40,.45); color: #8a4a08; font-size: 12.5px; line-height: 1.7; text-align: center; }
+/* Solo / Group / Training: three equal buttons */
+.sf-seg2.three { grid-template-columns: repeat(3, 1fr) !important; display: grid; }
+/* First-time guide */
+.tour { position: fixed; inset: 0; z-index: 4000; background: rgba(5,9,7,.82); display: grid; place-items: center; padding: 18px; animation: tourIn .25s ease both; }
+@keyframes tourIn { from { opacity: 0; } to { opacity: 1; } }
+.tour-card { width: min(380px, 100%); background: #13201a; border: 1px solid #3f5a48; border-radius: 22px; padding: 22px 18px 16px; text-align: center; color: #e8eee3; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+.tour-ic { font-size: 42px; margin-bottom: 6px; }
+.tour-card b { display: block; font-size: 19px; color: #f28c28; margin-bottom: 8px; }
+.tour-card p { margin: 0 0 14px; font-size: 14px; line-height: 1.9; color: #d5ddcb; }
+.tour-dots { display: flex; justify-content: center; gap: 6px; margin-bottom: 14px; }
+.tour-dots i { width: 7px; height: 7px; border-radius: 50%; background: #3f5a48; }
+.tour-dots i.on { background: #f28c28; width: 18px; border-radius: 4px; }
+.tour-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tour-btns button { height: 44px; border-radius: 12px; border: 1px solid #3f5a48; background: #1a2a21; color: #e8eee3; font: inherit; font-weight: 700; cursor: pointer; }
+.tour-btns button.pri { background: #f28c28; border-color: #f28c28; color: #1b1206; }
