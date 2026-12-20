@@ -179,11 +179,19 @@
     return new Promise(function (res) {
       try {
         var c = acGet(); if (c.state !== "running") c.resume();
-        var go = function (buf) { var s2 = c.createBufferSource(); s2.buffer = buf; s2.connect(c.destination); s2.onended = function () { res(true); }; s2.start(0); setTimeout(function () { res(true); }, (buf.duration + 1) * 1000); };
+        var go = function (buf) { var s2 = c.createBufferSource(); s2.buffer = buf; s2.connect(c.destination); CURSRC = s2; s2.onended = function () { if (CURSRC === s2) CURSRC = null; res(true); }; s2.start(0); setTimeout(function () { res(true); }, (buf.duration + 1) * 1000); };
         if (BUF[name]) return go(BUF[name]);
         fetch("voice/" + name + ".mp3").then(function (r) { if (!r.ok) throw new Error("x"); return r.arrayBuffer(); }).then(function (ab) { return new Promise(function (ok, bad) { c.decodeAudioData(ab, ok, bad); }); }).then(function (buf) { BUF[name] = buf; go(buf); }).catch(function () { res(false); });
       } catch (e) { res(false); }
     });
+  }
+  /* Stops whatever is being spoken right now (the test button pressed again). */
+  var CURSRC = null, VGEN = 0, VTEST = false;
+  function stopVoice() {
+    VGEN++; VQ = Promise.resolve();
+    try { if (CURSRC) { CURSRC.onended = null; CURSRC.stop(0); } } catch (e) { /* ignore */ } CURSRC = null;
+    try { if (VA) { VA.pause(); VA.currentTime = 0; } } catch (e) { /* ignore */ }
+    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
   }
   function playClip(name) { return playBuf(name).then(function (ok) { return ok || playClip0(name); }); }
   function playClip0(name) {
@@ -214,15 +222,19 @@
     if (!lsGet("mj_snd", true)) return;
     var v = dzVoice();
     if (v === "en") names = [names[1]]; else if (v === "fa") names = [names[0]];
+    var gen = VGEN;
     VQ = VQ.then(function () {
+      if (gen !== VGEN) return;
       return playClip(names[0]).then(function (ok) {
+        if (gen !== VGEN) return;
         if (!ok) { if (fallback) fallback(); return; }
         if (!names[1]) return;
-        return new Promise(function (r) { setTimeout(r, 500); }).then(function () { return playClip(names[1]); });
+        return new Promise(function (r) { setTimeout(r, 500); }).then(function () { if (gen === VGEN) return playClip(names[1]); });
       });
     }).catch(function () {});
+    return VQ;
   }
-  function speakCall(n, m) { speakClips(["load-" + n + "-" + m, "load-" + n + "-" + m + "-en"], function () { ttsFallback(n, m); }); }
+  function speakCall(n, m) { return speakClips(["load-" + n + "-" + m, "load-" + n + "-" + m + "-en"], function () { ttsFallback(n, m); }); }
   function speakStandby() { speakClips(["standby", "standby-en"], null); }
   function beep() {
     if (!lsGet("mj_snd", true) || document.hidden) return;
@@ -668,7 +680,7 @@
   function selfDo(key, name, extra) {
     var x = findLoad(key); if (!x || S.busy) return; S.busy = true;
     var args = { p_dz: S.dzSel || null, p_date: x.date, p_n: x.l.n }; for (var k in extra) args[k] = extra[k];
-    authed(name, args).then(function () { S.busy = false; S.sf = null; toast(tx("sm_ok")); refreshSelf(); [2500, 5000, 9000].forEach(function (ms) { setTimeout(function () { refreshSelf().then(refreshLoads).then(softRender); }, ms); }); }).catch(function (e) { S.busy = false; toast(smMsg(e.code)); refreshSelf(); });
+    authed(name, args).then(function () { S.busy = false; S.sf = null; toast(tx("sm_ok")); refreshSelf(); [700, 1400, 2200, 3500, 6000].forEach(function (ms) { setTimeout(function () { refreshSelf().then(refreshLoads).then(softRender); }, ms); }); }).catch(function (e) { S.busy = false; toast(smMsg(e.code)); refreshSelf(); });
   }
   function ciDo(name, args) { if (S.busy) return; S.busy = true; authed(name, args).then(function () { S.busy = false; return refreshSelf(); }).then(function () { S.noscroll = true; render(); }).catch(function (e) { S.busy = false; toast(smMsg(e.code)); refreshSelf(); }); }
   function findLoad(key) { var all = loadsFlat(); for (var i = 0; i < all.length; i++) if (all[i].date + "#" + all[i].l.n === key) return all[i]; return null; }
@@ -765,7 +777,7 @@
     if (S.dzSel) h += '<div class="srow"><span class="grow"><small>' + tx("dz_leave_h") + "</small><b>" + esc(S.dzSel) + '</b></span><button type="button" class="btn sm" data-dzleave="1">' + tx("dz_leave") + "</button></div>";
     h += '<div class="srow"><span class="grow">' + tx("s_lang") + "</span>" + langSwitch() + "</div>";
     h += '<div class="srow"><span class="grow">' + tx("push_t") + "</span>" + sw("pushtog", pOn) + "</div>";
-    h += '<div class="srow"><span class="grow">' + tx("snd_t") + '</span><button type="button" class="btn sm" data-act="sndtest">▶ ' + tx("snd_test") + "</button>" + sw("sndtog", sndOn) + "</div>";
+    h += '<div class="srow"><span class="grow">' + tx("snd_t") + '</span><button type="button" class="btn sm' + (VTEST ? " on" : "") + '" data-act="sndtest">' + (VTEST ? "■ " + tx("snd_stop") : "▶ " + tx("snd_test")) + "</button>" + sw("sndtog", sndOn) + "</div>";
     h += '<div class="srow"><span class="grow">' + tx("s_bg") + "</span>" + sw("setbg", bgOn) + "</div></div>";
     h += '<p class="muted small" style="margin:-2px 4px 12px">' + tx(typeof Notification !== "undefined" && Notification.permission === "denied" ? "push_blocked" : ios ? "push_ios" : "push_hint") + "</p>";
     h += '<div class="setgrid"><div class="card mini"><small>' + tx("s_user") + '</small><b class="ltr">' + esc(D(S.sess.username)) + '</b><button class="btn sm" data-act="gopw">' + tx("f_pw") + '</button></div>';
@@ -775,7 +787,7 @@
   (function () { var N = { on_l: ["آنلاین", "Online"], off_l: ["آفلاین", "Offline"] }; for (var k in N) if (!TX[k]) TX[k] = N[k]; })();
   /* ---------- push texts ---------- */
   (function () {
-    var N = { push_t: ["اعلان روی گوشی (حتی وقتی برنامه بسته است)", "Phone notifications (even when the app is closed)"], snd_test: ["تست صدا", "Test voice"], snd_t: ["صدای اعلان داخل برنامه", "Sound inside the app"],
+    var N = { push_t: ["اعلان روی گوشی (حتی وقتی برنامه بسته است)", "Phone notifications (even when the app is closed)"], snd_test: ["تست صدا", "Test voice"], snd_stop: ["توقف", "Stop"], snd_t: ["صدای اعلان داخل برنامه", "Sound inside the app"],
       push_ok: ["اعلان‌ها فعال شد.", "Notifications are on."], push_denied: ["اجازهٔ اعلان داده نشد. از تنظیمات مرورگر آن را باز کنید.", "Permission was not given. Allow notifications in the browser settings."],
       push_unsup: ["این مرورگر اعلان را پشتیبانی نمی‌کند.", "This browser does not support notifications."],
       push_hint: ["پیام‌ها و اعلان لودها (اضافه یا حذف‌شدن، شروع سوارشدن، توقف و ۲۰/۱۵/۱۰ دقیقه مانده به پرواز) با صدا روی گوشی می‌آید.", "Messages and load alerts (added/removed, boarding, hold, and 20/15/10 minutes to takeoff) arrive on your phone with a sound."],
@@ -1482,7 +1494,14 @@
     if (a === "closebell") { if (ev.target === t || t.tagName === "BUTTON") { S.bell = false; render(); } return true; }
     if (a === "clearnotes") { S.notes = []; saveNotes(); render(); return true; }
     if (a === "pushtog") { if (pushActive()) pushOff(); else pushOn(); return true; }
-    if (a === "sndtest") { vUnlock(); setTimeout(function () { VQ = Promise.resolve(); var on = lsGet("mj_snd", true); if (!on) lsSet("mj_snd", true); speakCall(1, 20); if (!on) setTimeout(function () { lsSet("mj_snd", false); }, 100); }, 80); return true; }
+    if (a === "sndtest") {
+      // Pressed while the test is playing: stop it there. Pressed again after it finished: play it again.
+      if (VTEST) { stopVoice(); VTEST = false; S.noscroll = true; render(); return true; }
+      vUnlock(); VTEST = true; S.noscroll = true; render();
+      setTimeout(function () { stopVoice(); var gen = VGEN; var on = lsGet("mj_snd", true); if (!on) lsSet("mj_snd", true); var p0 = speakCall(1, 20); if (!on) setTimeout(function () { lsSet("mj_snd", false); }, 100);
+        Promise.resolve(p0).then(function () { if (gen === VGEN && VTEST) { VTEST = false; S.noscroll = true; render(); } }); }, 80);
+      return true;
+    }
     if (a === "sndtog") { lsSet("mj_snd", !lsGet("mj_snd", true)); if (lsGet("mj_snd", true)) beep(); render(); return true; }
     if (a === "setbg") { lsSet("mj_bg", lsGet("mj_bg", true) ? false : true); render(); return true; }
     if (a === "gopw") { S.tab = "me"; S.view = "f_pw"; S.anim = true; render(); toTop(); return true; }
@@ -1588,7 +1607,7 @@
   var BAR = "";
   var GMS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function topDate() { var n = new Date(), y = n.getFullYear(), m = n.getMonth() + 1, d = n.getDate(); if (L === "fa") { var j = g2j(y, m, d); return D(j[2]) + " " + JM[j[1] - 1] + " " + D(j[0]); } return d + " " + GMS[m - 1] + " " + y; }
-  var APPV = "73"; function fmtV(n) { n = parseInt(n, 10) || 1; var p = n - 1, mt = Math.floor(p / 30); return Math.floor(mt / 5) + "." + (mt % 5 + 1) + "." + (p % 30 + 1); }
+  var APPV = "74"; function fmtV(n) { n = parseInt(n, 10) || 1; var p = n - 1, mt = Math.floor(p / 30); return Math.floor(mt / 5) + "." + (mt % 5 + 1) + "." + (p % 30 + 1); }
   function viewShell() {
     BAR = ""; var forced = S.sess && S.sess.mustChange; if (isTandem() && S.tab !== "loads" && S.tab !== "set") S.tab = "loads";
     var body = forced ? pwBody() : (!S.dzSel && S.tab !== "set") ? viewDzPick() : S.tab === "loads" ? viewLoads() : S.tab === "log" ? viewLogTab() : S.tab === "set" ? viewSettings() : S.tab === "msgs" ? viewMsgs() : viewMe();
