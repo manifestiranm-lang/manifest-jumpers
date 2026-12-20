@@ -19,7 +19,7 @@
     sm_ci_else: ["امروز در دراپ‌زون دیگری چک‌این شده‌ای.", "You are checked in at another drop zone today."],
     sm_f_mode: ["نوع پرش", "Jump type"], sm_f_disc: ["رشته پرش", "Discipline"], pk_sel: ["انتخاب از لیست جامپرها…", "Pick from the jumper list…"], sm_solo: ["تکی", "Solo"], sm_group: ["گروهی", "Group"], sm_disc: ["رشته", "Discipline"], sm_exit: ["ارتفاع", "Altitude"], sm_full: ["ارتفاع کامل", "Full altitude"], sm_hop: ["Hop & Pop", "Hop & Pop"],
     sm_trk: ["موقعیت خروج Tracking", "Tracking exit position"], sm_mem: ["هم‌گروهی‌ها (چک‌این‌شده‌های گروه‌های چت شما)", "Group members (checked-in people from your chat groups)"], sm_nomem: ["هنوز کسی دیگر چک‌این نکرده است.", "Nobody else has checked in yet."],
-    sm_go: ["ارسال برای مانیفست", "Send to manifest"], sm_cancel: ["انصراف", "Cancel"], sm_e_need_checkin: ["اول چک‌این کن.", "Check in first."], sm_e_busy: ["شما همین حالا روی یک لود دیگر هستید.", "You are already on another load."],
+    sm_go: ["ارسال برای مانیفست", "Send to manifest"], sm_cancel: ["انصراف", "Cancel"], sm_e_need_checkin: ["اول چک‌این کن.", "Check in first."], sm_e_busy: ["شما روی لود دیگری هستید؛ تا آن لود تمام نشده نمی‌توانید لود دیگری بنویسید. برای لود پشت‌سرهم به منیفست پیام بدهید.", "You are on another load; you can write another one only after it is done. Ask the manifest for a back-to-back load."], sm_b2b: ["شما روی لود {n} هستید؛ تا آن لود تمام نشده نمی‌توانید لود دیگری بنویسید. برای لود پشت‌سرهم به منیفست پیام بدهید.", "You are on load {n}; you can write another load only after it is done. Ask the manifest for a back-to-back load."],
     sm_e_busy_member: ["یکی از هم‌گروهی‌ها روی لود دیگری است.", "A group member is already on another load."], sm_e_bad_member: ["یکی از هم‌گروهی‌ها چک‌این نیست.", "A group member is not checked in."], sm_e_checked_elsewhere: ["امروز در دراپ‌زون دیگری چک‌این شده‌ای.", "Checked in at another drop zone."],
     sm_e_bad_opts: ["گزینه‌ها درست نیست.", "Invalid options."], sm_e_too_many: ["تعداد زیاد است.", "Too many people."], sm_e_no_rating: ["این نقش در پرونده‌ی شما ثبت نشده است.", "This rating is not on your record."], sm_e_group: ["حداقل یک هم‌گروهی انتخاب کن.", "Pick at least one group member."],
     sm_edit: ["ویرایش پرش من", "Edit my jump"], sm_team: ["تیم", "Team"], sm_newteam: ["＋ تیم جدید", "＋ New team"], sm_pick: ["هم‌گروهی‌ها (چک‌این‌شده‌ها)", "Team members (checked in)"], sm_people: ["نفر", "people"], sm_delteam: ["حذف این تیم", "Delete this team"],
@@ -412,7 +412,7 @@
   (function () { var N = { dz_h: ["الان در کدام دراپ‌زون هستید؟", "Which drop zone are you at right now?"], dz_hint: ["یکی را انتخاب کنید؛ فقط لودهای همان دراپ‌زون را می‌بینید. بعداً از تنظیمات می‌توانید عوضش کنید.", "Pick one. You will only see that drop zone's loads. You can change it later in Settings."],
       dz_live: ["فعال", "Live"], dz_off: ["منیفست بسته است", "Manifest closed"], dz_none: ["الان هیچ دراپ‌زونی فعال نیست. وقتی منیفست یک دراپ‌زون باز شود اینجا ظاهر می‌شود.", "No drop zone is open right now. It will show up here when a drop zone's manifest opens."],
       dz_word: ["دراپ‌زون", "Drop zone"], dz_cur: ["دراپ‌زون فعلی", "Current drop zone"], dz_leave: ["تغییر", "Change"], dz_leave_h: ["دراپ‌زون", "Drop zone"] }; for (var k in N) if (!TX[k]) TX[k] = N[k]; })();
-  document.addEventListener("change", function (ev) { var t0 = ev.target; if (t0 && t0.dataset && t0.dataset.pk) { var v0 = t0.value; if (!v0) return; if (S.peer === "pick") { openChat(v0); return; } var st0 = S.gadd || S.gnew; if (st0) { st0.sel[v0] = 1; t0.value = ""; var pl0 = document.getElementById("plist"); if (pl0) pl0.innerHTML = gpickList(); var cb0 = document.getElementById("gcbtn"); if (cb0) cb0.textContent = (S.gadd ? tx("g_add") : tx("g_create")) + " (" + D(gSelCount()) + ")"; } return; } var t = ev.target; if (!t || !t.dataset || !t.dataset.sel || !S.sf) return; S.sf[t.dataset.sel] = t.value; S.noscroll = true; render(); });
+  document.addEventListener("change", function (ev) { var t0 = ev.target; if (t0 && t0.dataset && t0.dataset.pk) { var v0 = t0.value; if (!v0) return; if (S.peer === "pick") { openChat(v0); return; } var st0 = S.gadd || S.gnew; if (st0) { st0.sel[v0] = 1; t0.value = ""; var pl0 = document.getElementById("plist"); if (pl0) pl0.innerHTML = gpickList(); var cb0 = document.getElementById("gcbtn"); if (cb0) cb0.textContent = (S.gadd ? tx("g_add") : tx("g_create")) + " (" + D(gSelCount()) + ")"; } return; } var t = ev.target; if (!t || !t.dataset || !t.dataset.sel || !S.sf) return; S.sf[t.dataset.sel] = t.value; S.sf.dirty = true; S.noscroll = true; render(); });
   document.addEventListener("click", function (ev) {
     var t = ev.target.closest && ev.target.closest("[data-dzpick],[data-dzleave]"); if (!t) return;
     if (t.dataset.dzpick) {
@@ -615,7 +615,7 @@
   }
   function selfForm(key) {
     var f = S.sf, canTrain = myRoles().length > 0;
-    var h = '<div class="sf"><div class="sf-seg2' + (canTrain ? " three" : "") + '">' + segBtn("mode", "solo", f.mode === "solo", "solo", tx("sm_solo")) + segBtn("mode", "group", f.mode === "group", "group", tx("sm_group")) + (canTrain && !f.edit ? segBtn("mode", "train", f.mode === "train", "grad", tx("sm_train")) : "") + "</div>";
+    var h = '<div class="sf"><div class="sf-seg2' + (canTrain ? " three" : "") + '">' + segBtn("mode", "solo", f.mode === "solo", "solo", tx("sm_solo")) + segBtn("mode", "group", f.mode === "group", "group", tx("sm_group")) + (canTrain ? segBtn("mode", "train", f.mode === "train", "grad", tx("sm_train")) : "") + "</div>";
     if (f.mode === "train") h += trainForm();
     if (f.mode !== "train") h += '<div class="sf-l">' + tx("sm_f_disc") + '</div><div class="sf-disc">' + DISCS.map(function (d) { return '<button type="button" class="dchip' + (f.disc === d ? " on" : "") + '" data-act="sfset" data-k="disc" data-v="' + esc(d) + '"><b>' + DABR[d] + "</b><small>" + DLAB[d] + "</small></button>"; }).join("") + "</div>";
     var ld = findLoad(key), am = ld && ld.l.am, ha = ld && ld.l.ha, hopOpts = [[3500, "Hop & Pop 3500"], [5500, "Hop & Pop 5500"]];
@@ -634,6 +634,15 @@
     }
     return h + '<div class="sf-act"><button type="button" class="btn pri" data-act="sfgo" data-key="' + esc(key) + '">' + tx(f.edit ? "sm_save" : "sm_go") + '</button><button type="button" class="btn sm" data-act="sfx">' + tx("sm_cancel") + "</button></div></div>";
   }
+  /* The person may be on only one open load at a time from here; a back-to-back load is written by the manifest on the desktop. */
+  function myOtherLoad(x) {
+    var all = loadsFlat();
+    for (var i = 0; i < all.length; i++) { var y = all[i]; if (y.date !== x.date || y.l.n === x.l.n) continue; if (/^(Completed|Cancelled)$/.test(y.l.st || "")) continue; if (isMine(y.l)) return y.l.n; }
+    var r = (S.self && S.self.req) || []; for (var j = 0; j < r.length; j++) if (r[j].date === x.date && r[j].n !== x.l.n && r[j].st === "pending" && r[j].kind === "add") return r[j].n;
+    return 0;
+  }
+  /* The last accepted choice for this load, so editing opens with what was sent (training, group, discipline, altitude). */
+  function lastReq(key) { var r = (S.self && S.self.req) || []; for (var i = 0; i < r.length; i++) if (r[i].date + "#" + r[i].n === key && r[i].st === "done" && (r[i].kind === "add" || r[i].kind === "edit") && r[i].o) return r[i]; return null; }
   function selfBlock(x) {
     var l = x.l, sf = S.self; if (!sf) return "";
     if (!/^(Open|Ready|Loading)$/.test(l.st || "")) return "";
@@ -642,7 +651,9 @@
     if (!sf.enabled) return '<div class="sm-box"><span class="muted small">' + tx("sm_off") + "</span></div>";
     if (selfPending(x)) return '<div class="sm-box"><span class="muted small">' + tx("sm_sent") + "</span></div>";
     var key = x.date + "#" + l.n;
-    if (isMine(l)) { if (S.sf && S.sf.key === key) return '<div class="sm-box">' + selfForm(key) + "</div>"; return '<div class="sm-box"><button type="button" class="btn sm" data-act="sfopen" data-edit="1" data-key="' + esc(key) + '">' + tx("sm_edit") + '</button><button type="button" class="btn sm" data-act="selfcancel" data-key="' + esc(key) + '">' + tx("sm_rem") + "</button></div>"; }
+    if (isMine(l)) { if (S.sf && S.sf.key === key) return '<div class="sm-box"><button type="button" class="btn sm on" data-act="sfopen" data-edit="1" data-key="' + esc(key) + '">' + tx("sm_edit") + "</button>" + selfForm(key) + "</div>"; return '<div class="sm-box"><button type="button" class="btn sm" data-act="sfopen" data-edit="1" data-key="' + esc(key) + '">' + tx("sm_edit") + '</button><button type="button" class="btn sm" data-act="selfcancel" data-key="' + esc(key) + '">' + tx("sm_rem") + "</button></div>"; }
+    var other = myOtherLoad(x);
+    if (other) return '<div class="sm-box"><span class="muted small">' + tx("sm_b2b").replace("{n}", D(other)) + "</span></div>";
     if (!sf.ci) return '<div class="sm-box"><span class="muted small">' + tx("sm_ci_need") + '</span><button type="button" class="btn pri" data-act="ci">' + tx("sm_ci") + "</button></div>";
     if (sf.ci !== sf.dz) return '<div class="sm-box"><span class="muted small">' + tx("sm_ci_else") + "</span></div>";
     if (S.sf && S.sf.key === key) return '<div class="sm-box">' + selfForm(key) + "</div>";
@@ -1479,10 +1490,21 @@
     if (a === "ci") { ciDo("jumper_checkin_do", { p_dz: S.dzSel || null }); return true; }
     if (a === "ciundo") { ciDo("jumper_checkin_undo", {}); return true; }
     if (a === "cimove") { ciDo("jumper_checkin_move", { p_dz: S.dzSel || (S.self && S.self.dz) || null }); return true; }
-    if (a === "sfopen") { S.sf = { key: t.dataset.key, edit: !!t.dataset.edit, mode: "solo", disc: "Belly", alt: 0, team: "new", mem: {}, role: "", stage: "", stu: {} }; var tm0 = teamsGet(); if (tm0.length) S.sf.team = tm0[0].id; S.cands = []; authed("jumper_self_cands", { p_dz: S.dzSel || null }).then(function (d) { S.cands = d || []; S.noscroll = true; render(); }).catch(function () {}); S.noscroll = true; render(); return true; }
+    if (a === "sfopen") {
+      if (S.sf && S.sf.key === t.dataset.key) { if (!S.sf.dirty) { S.sf = null; S.noscroll = true; render(); } return true; }
+      S.sf = { key: t.dataset.key, edit: !!t.dataset.edit, mode: "solo", disc: "Belly", alt: 0, team: "new", mem: {}, role: "", stage: "", stu: {}, dirty: false }; var tm0 = teamsGet(); if (tm0.length) S.sf.team = tm0[0].id;
+      var lr = S.sf.edit ? lastReq(t.dataset.key) : null;
+      if (lr) {
+        var o0 = lr.o || {}; S.sf.disc = o0.disc || "Belly"; S.sf.alt = o0.exit === "hop" ? (+o0.alt || 0) : 0;
+        if (o0.train && o0.train.role) {
+          S.sf.mode = "train"; S.sf.role = o0.train.role; S.sf.tgt = o0.train.target || ""; S.sf.stage = o0.train.stage || "";
+          (o0.students || []).forEach(function (h0) { S.sf.stu[h0] = true; }); trainForm(); S.tcands = null;
+          authed("jumper_train_cands", { p_dz: S.dzSel || null, p_role: trainKey(S.sf) }).then(function (d) { S.tcands = d || []; S.noscroll = true; render(); }).catch(function () { S.tcands = []; });
+        } else if ((lr.mh || []).length) { S.sf.mode = "group"; S.sf.team = "new"; lr.mh.forEach(function (h0) { S.sf.mem[h0] = true; }); }
+      } S.cands = []; authed("jumper_self_cands", { p_dz: S.dzSel || null }).then(function (d) { S.cands = d || []; S.noscroll = true; render(); }).catch(function () {}); S.noscroll = true; render(); return true; }
     if (a === "sfx") { S.sf = null; S.noscroll = true; render(); return true; }
     if (a === "sfset") {
-      var k2 = t.dataset.k, v2 = t.dataset.v;
+      var k2 = t.dataset.k, v2 = t.dataset.v; S.sf.dirty = true;
       if (k2 === "mem") S.sf.mem[v2] = !S.sf.mem[v2];
       else if (k2 === "stu") { var multi = trainMulti(S.sf); if (!multi) { var was2 = !!S.sf.stu[v2]; S.sf.stu = {}; S.sf.stu[v2] = !was2; } else S.sf.stu[v2] = !S.sf.stu[v2]; }
       else {
@@ -1492,14 +1514,14 @@
       }
       S.noscroll = true; render(); return true;
     }
-    if (a === "teamdel") { var tl = teamsGet().filter(function (t2) { return t2.id !== t.dataset.tid; }); lsSet("mj_teams", tl); var nx = tl[0] ? tl[0].id : "new"; S.sf.team = nx; S.noscroll = true; render(); return true; }
+    if (a === "teamdel") { if (S.sf) S.sf.dirty = true; var tl = teamsGet().filter(function (t2) { return t2.id !== t.dataset.tid; }); lsSet("mj_teams", tl); var nx = tl[0] ? tl[0].id : "new"; S.sf.team = nx; S.noscroll = true; render(); return true; }
     if (a === "sfgo") {
       var f2 = S.sf, mem = [], opts = { disc: f2.disc, exit: +f2.alt ? "hop" : "full", alt: +f2.alt || 0, members: mem };
       if (f2.mode === "train") {
         var stu = []; for (var sk in f2.stu) if (f2.stu[sk]) stu.push(sk);
         if (!f2.role || (trainStages(f2, myRoles()).length && !f2.stage) || !stu.length) { toast(tx("sm_e_train")); return true; }
         opts.train = { role: f2.role, stage: f2.stage || "", target: f2.tgt || "" }; opts.students = stu; if (!(f2.role === "Coach" && f2.tgt === "sky")) opts.disc = "Belly";
-        selfDo(t.dataset.key, "jumper_self_add", { p_opts: opts, p_edit: false }); return true;
+        selfDo(t.dataset.key, "jumper_self_add", { p_opts: opts, p_edit: !!f2.edit }); return true;
       }
       if (f2.mode === "group") {
         var tms = teamsGet(), use = null; if (tms.length) tms.forEach(function (t2) { if (t2.id === f2.team) use = t2; });
@@ -1566,7 +1588,7 @@
   var BAR = "";
   var GMS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function topDate() { var n = new Date(), y = n.getFullYear(), m = n.getMonth() + 1, d = n.getDate(); if (L === "fa") { var j = g2j(y, m, d); return D(j[2]) + " " + JM[j[1] - 1] + " " + D(j[0]); } return d + " " + GMS[m - 1] + " " + y; }
-  var APPV = "72"; function fmtV(n) { n = parseInt(n, 10) || 1; var p = n - 1, mt = Math.floor(p / 30); return Math.floor(mt / 5) + "." + (mt % 5 + 1) + "." + (p % 30 + 1); }
+  var APPV = "73"; function fmtV(n) { n = parseInt(n, 10) || 1; var p = n - 1, mt = Math.floor(p / 30); return Math.floor(mt / 5) + "." + (mt % 5 + 1) + "." + (p % 30 + 1); }
   function viewShell() {
     BAR = ""; var forced = S.sess && S.sess.mustChange; if (isTandem() && S.tab !== "loads" && S.tab !== "set") S.tab = "loads";
     var body = forced ? pwBody() : (!S.dzSel && S.tab !== "set") ? viewDzPick() : S.tab === "loads" ? viewLoads() : S.tab === "log" ? viewLogTab() : S.tab === "set" ? viewSettings() : S.tab === "msgs" ? viewMsgs() : viewMe();
@@ -1661,6 +1683,11 @@
 
   /* A new day (Tehran time): everybody is checked out automatically (check-ins are kept per day), so the screen is refreshed at midnight. */
   var dayNow = todayTehran();
+  document.addEventListener("click", function (ev) {
+    if (!S.sf || S.sf.dirty) return; var tg = ev.target;
+    if (tg && tg.closest && (tg.closest(".sm-box") || tg.closest(".tabs") || tg.closest("#tour"))) return;
+    S.sf = null; S.noscroll = true; render();
+  });
   setInterval(function () { var d = todayTehran(); if (d !== dayNow) { dayNow = d; S.sf = null; S.modal = ""; if (S.sess) refreshAll(); } }, 30000);
 
   /* Feels like an app: no text-selection pop-up on long press and no pinch / double-tap zoom. */
