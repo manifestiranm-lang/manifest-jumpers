@@ -9,7 +9,23 @@
   css.textContent = ".pw-eye{position:fixed;z-index:2147483000;width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:9px;background:transparent;color:#9fb6a3;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}.pw-eye:hover{color:#f28c28;background:rgba(242,140,40,.1)}.pw-eye.on{color:#f28c28}";
   (document.head || document.documentElement).appendChild(css);
   var pairs = [];
-  function visible(el) { if (!el.isConnected) return false; var r = el.getBoundingClientRect(); return r.width > 30 && r.height > 14 && getComputedStyle(el).visibility !== "hidden"; }
+  function visible(el) {
+    if (!el.isConnected) return false;
+    var r = el.getBoundingClientRect();
+    if (!(r.width > 30 && r.height > 14) || getComputedStyle(el).visibility === "hidden") return false;
+    // The box may be scrolled out of its panel (still "there" but clipped) or covered by a dialog: then the eye must not float over other things.
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    if (cx < 0 || cy < 0 || cx > window.innerWidth || cy > window.innerHeight) return false;
+    for (var a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      var o = getComputedStyle(a); if (o.overflow === "visible" && o.overflowY === "visible" && o.overflowX === "visible") continue;
+      var q = a.getBoundingClientRect(); if (cy < q.top || cy > q.bottom || cx < q.left || cx > q.right) return false;
+    }
+    var hit = document.elementFromPoint(cx, cy);
+    if (hit && hit !== el && !el.contains(hit) && !(hit.classList && hit.classList.contains("pw-eye")) && !(hit.closest && hit.closest(".pw-eye"))) {
+      var lbl = el.closest("label"); if (!(lbl && lbl.contains(hit))) return false;
+    }
+    return true;
+  }
   function place(p) {
     var el = p.input;
     // The page reused this box for something else (no longer a password box we switched): drop its eye.
