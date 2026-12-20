@@ -13,7 +13,8 @@
   function place(p) {
     var el = p.input;
     // The page reused this box for something else (no longer a password box we switched): drop its eye.
-    if (el.type !== "password" && !p.btn.classList.contains("on")) { p.btn.remove(); delete el.dataset.pwEye; delete el.dataset.pw; if (el.dataset.pwPad) { el.style.paddingRight = ""; el.style.paddingLeft = ""; delete el.dataset.pwPad; } p.dead = true; return; }
+    var sig = (el.name || "") + "|" + (el.placeholder || "") + "|" + (el.autocomplete || "") + "|" + (el.id || "");
+    if ((el.type !== "password" && !(el.type === "text" && p.btn.classList.contains("on"))) || sig !== p.sig) { p.btn.remove(); delete el.dataset.pwEye; delete el.dataset.pw; if (el.type === "text" && p.btn.classList.contains("on") && sig !== p.sig) { /* reused for another field: leave it */ } if (el.dataset.pwPad) { el.style.paddingRight = ""; el.style.paddingLeft = ""; delete el.dataset.pwPad; } p.dead = true; return; }
     if (!visible(el)) { p.btn.style.display = "none"; return; }
     var r = el.getBoundingClientRect(), rtl = getComputedStyle(el).direction === "rtl";
     // The eye sits at the start of the box (left in an LTR password box), away from the text cursor end.
@@ -34,7 +35,7 @@
         btn.addEventListener("pointerdown", function (e) { e.preventDefault(); });
         btn.addEventListener("click", function (e) { e.preventDefault(); var show = input.type === "password"; input.type = show ? "text" : "password"; btn.innerHTML = show ? EYE_OFF : EYE; btn.classList.toggle("on", show); });
       })(el, b);
-      document.body.appendChild(b); pairs.push({ input: el, btn: b });
+      document.body.appendChild(b); pairs.push({ input: el, btn: b, sig: (el.name || "") + "|" + (el.placeholder || "") + "|" + (el.autocomplete || "") + "|" + (el.id || "") });
     }
     pairs.forEach(place); pairs = pairs.filter(function (p) { return !p.dead; });
   }
