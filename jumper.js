@@ -733,7 +733,11 @@
     h += '<div class="pp-tbl"><div class="pp-r pp-h"><span>#</span><span>' + tx("p_name") + "</span><span>" + tx("g_lic") + "</span><span>" + tx("p_jt") + "</span><span>" + tx("p_det") + "</span><span>" + tx("log_alt") + "</span></div>";
     h += slots.length ? slots.map(function (s2, i) {
       var nm = shortName(L === "fa" ? (s2.fa || s2.en) : (s2.en || s2.fa)), me = S.me && s2.u === S.me.uid;
-      return '<div class="pp-r' + (me ? " me" : "") + '"><span>' + D(i + 1) + "</span><span class=\"pp-nm\">" + esc(noCam(nm)) + "</span><span>" + esc(D(licNo(s2.lic))) + "</span><span>" + esc(jtAb(noCam(s2.jt)) || "—") + "</span><span>" + (esc(detTxt(s2.d)) || "—") + "</span><span>" + (s2.alt ? D(s2.alt) : "—") + "</span></div>";
+      // Type badge and colour as on the desktop; people of one group share a tinted band and the same group number.
+      var tn = s2.tn || "other", k = s2.k || jtAb(noCam(s2.jt)) || "", det = L === "fa" ? (s2.dfa || detTxt(s2.d)) : (s2.den || detTxt(s2.d));
+      var prev = slots[i - 1], next = slots[i + 1], g = +s2.g || 0;
+      var cls = " t-" + tn + (g ? " grp" + (prev && +prev.g === g ? "" : " gtop") + (next && +next.g === g ? "" : " gend") : "");
+      return '<div class="pp-r' + cls + (me ? " me" : "") + '"><span>' + D(i + 1) + "</span><span class=\"pp-nm\">" + esc(noCam(nm)) + "</span><span>" + esc(D(licNo(s2.lic))) + "</span><span>" + (k ? '<i class="jtb">' + esc(k) + "</i>" : "—") + "</span><span class=\"pp-det\">" + (esc(D(det)) || "—") + "</span><span>" + (s2.alt ? D(s2.alt) : "—") + "</span></div>";
     }).join("") : '<div class="pp-none">' + tx("none_on") + "</div>";
     return h + "</div>" + selfBlock(x) + "</div></div></div>";
   }
@@ -1644,7 +1648,7 @@
   var BAR = "";
   var GMS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function topDate() { var n = new Date(), y = n.getFullYear(), m = n.getMonth() + 1, d = n.getDate(); if (L === "fa") { var j = g2j(y, m, d); return D(j[2]) + " " + JM[j[1] - 1] + " " + D(j[0]); } return d + " " + GMS[m - 1] + " " + y; }
-  var APPV = "77"; function fmtV(n) { n = parseInt(n, 10) || 1; var p = n - 1, mt = Math.floor(p / 30); return Math.floor(mt / 5) + "." + (mt % 5 + 1) + "." + (p % 30 + 1); }
+  var APPV = "78"; function fmtV(n) { n = parseInt(n, 10) || 1; var p = n - 1, mt = Math.floor(p / 30); return Math.floor(mt / 5) + "." + (mt % 5 + 1) + "." + (p % 30 + 1); }
   function viewShell() {
     BAR = ""; var forced = S.sess && S.sess.mustChange; if (isTandem() && S.tab !== "loads" && S.tab !== "set") S.tab = "loads";
     var body = forced ? pwBody() : (!S.dzSel && S.tab !== "set") ? viewDzPick() : S.tab === "loads" ? viewLoads() : S.tab === "log" ? viewLogTab() : S.tab === "set" ? viewSettings() : S.tab === "msgs" ? viewMsgs() : viewMe();
