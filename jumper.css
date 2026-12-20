@@ -925,3 +925,26 @@ img.avatar { object-fit: contain !important; background: #eef2ec; width: 64px; h
 .sf-seg2 .opt .ico { width: 17px; height: 17px; }
 .sf-seg2 + .sf-l { margin-top: 10px; }
 .exit-note { display: table; margin: 8px auto 6px; padding: 3px 12px; border-radius: 999px; font-size: 12px; line-height: 1.6; white-space: nowrap; }
+/* self-manifest form: altitude buttons, group size, searchable pickers */
+.sf-alt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.alt-b { display: grid; gap: 0; justify-items: center; padding: 7px 4px; border-radius: 12px; border: 1.5px solid #d1d5db; background: #f9fafb; color: #1f2937; font: inherit; cursor: pointer; }
+.alt-b b { font-size: 15px; }
+.alt-b small { font-size: 11px; color: #6b7280; }
+.alt-b.on { border-color: #f28c28; background: #fff4e8; box-shadow: 0 0 0 3px rgba(242,140,40,.18); }
+.alt-b.on b { color: #c2610f; }
+.sf-sizes { display: grid !important; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.sf-sizes .opt { min-width: 0; padding-inline: 0; }
+.pk { display: grid; gap: 6px; }
+.pk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pk-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: #fff4e8; border: 1px solid #f2b47a; color: #9a4a08; font-weight: 700; font-size: 14px; }
+.pk-chip button { border: 0; background: transparent; color: #9a4a08; font-size: 17px; line-height: 1; cursor: pointer; padding: 0 2px; }
+.pk-in { width: 100%; height: 44px; padding: 0 12px; border-radius: 11px; border: 1.5px solid #d1d5db; font: inherit; font-size: 15px; background: #fff; }
+.pk-in:focus { outline: none; border-color: #f28c28; }
+.pk-res { display: none; max-height: 220px; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 11px; background: #fff; }
+.pk:focus-within .pk-res, .pk-in:not(:placeholder-shown) + .pk-res { display: block; }
+.pk-opt { display: block; width: 100%; text-align: start; padding: 11px 12px; border: 0; border-bottom: 1px solid #f1f5f9; background: #fff; font: inherit; font-size: 15px; color: #1f2937; cursor: pointer; }
+.pk-opt:active { background: #fff4e8; }
+.pk-none { padding: 11px 12px; color: #6b7280; font-size: 14px; }
+
+.sf .sf-sel { width: 100%; height: 46px; padding: 0 12px; border-radius: 11px; border: 1.5px solid #d1d5db; background: #fff; font: inherit; font-size: 15px; font-weight: 700; color: #1f2937; }
+.sf .sf-sel:focus { outline: none; border-color: #f28c28; }
