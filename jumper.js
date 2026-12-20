@@ -22,7 +22,7 @@
     sm_go: ["ارسال برای مانیفست", "Send to manifest"], sm_cancel: ["انصراف", "Cancel"], sm_e_need_checkin: ["اول چک‌این کن.", "Check in first."], sm_e_busy: ["شما روی لود دیگری هستید؛ تا آن لود تمام نشده نمی‌توانید لود دیگری بنویسید. برای لود پشت‌سرهم به منیفست پیام بدهید.", "You are on another load; you can write another one only after it is done. Ask the manifest for a back-to-back load."], sm_b2b: ["شما روی لود {n} هستید؛ تا آن لود تمام نشده نمی‌توانید لود دیگری بنویسید. برای لود پشت‌سرهم به منیفست پیام بدهید.", "You are on load {n}; you can write another load only after it is done. Ask the manifest for a back-to-back load."],
     sm_e_busy_member: ["یکی از هم‌گروهی‌ها روی لود دیگری است.", "A group member is already on another load."], sm_e_bad_member: ["یکی از هم‌گروهی‌ها چک‌این نیست.", "A group member is not checked in."], sm_e_checked_elsewhere: ["امروز در دراپ‌زون دیگری چک‌این شده‌ای.", "Checked in at another drop zone."],
     sm_e_bad_opts: ["گزینه‌ها درست نیست.", "Invalid options."], sm_e_too_many: ["تعداد زیاد است.", "Too many people."], sm_e_no_rating: ["این نقش در پرونده‌ی شما ثبت نشده است.", "This rating is not on your record."], sm_e_group: ["حداقل یک هم‌گروهی انتخاب کن.", "Pick at least one group member."],
-    sm_edit: ["ویرایش پرش من", "Edit my jump"], sm_team: ["تیم", "Team"], sm_newteam: ["＋ تیم جدید", "＋ New team"], sm_pick: ["هم‌گروهی‌ها (چک‌این‌شده‌ها)", "Team members (checked in)"], sm_people: ["نفر", "people"], sm_delteam: ["حذف این تیم", "Delete this team"],
+    sm_edit: ["ویرایش پرش من", "Edit my jump"], sm_team: ["تیم", "Team"], sm_newteam: ["＋ تیم جدید", "＋ New team"], sm_pick: ["هم‌گروهی‌ها", "Team members"], sm_ci_y: ["چک‌این کرده", "Checked in"], sm_ci_n: ["چک‌این نکرده", "Not checked in"], sm_e_noci: ["این نفر امروز هنوز چک‌این نکرده است؛ فقط چک‌این‌شده‌ها (سبز) را می‌شود انتخاب کرد.", "This person has not checked in today; only checked-in people (green) can be chosen."], sm_people: ["نفر", "people"], sm_delteam: ["حذف این تیم", "Delete this team"],
     sm_done: ["به لود {n} اضافه شدید ✓", "You were added to load {n} ✓"], sm_done2: ["ترتیب خروج (Exit order) خود را بررسی کنید.", "Check your exit order."], sm_done_e: ["پرش شما در لود {n} تغییر کرد ✓", "Your jump on load {n} was updated ✓"], sm_ord: ["ترتیب خروج شما:", "Your exit order:"],
     sm_save: ["ثبت تغییر", "Save changes"],
     sm_ci_on_h: ["امروز چک‌این شده‌اید", "You are checked in today"], sm_ci_off_h: ["برای ثبت خود در لود، اول چک‌این کنید", "Check in to join a load"],
@@ -630,15 +630,22 @@
   /* A searchable picker (like the desktop): chosen names as chips, a search box, and the matching names under it. */
   function pickRes(k) {
     var f = S.sf || {}, list = (k === "mem" ? S.cands : S.tcands) || [], picked = (k === "mem" ? f.mem : f.stu) || {}, q = String((S.pkq && S.pkq[k]) || "").trim().toLowerCase();
-    var out = list.filter(function (m) { return !picked[m.h] && (!q || String(m.n || "").toLowerCase().indexOf(q) >= 0 || String(m.en || "").toLowerCase().indexOf(q) >= 0); }).slice(0, 40);
+    var hit = function (m) { return !q || String(m.n || "").toLowerCase().indexOf(q) >= 0 || String(m.en || "").toLowerCase().indexOf(q) >= 0; };
+    var rest = list.filter(function (m) { return !picked[m.h]; });
+    // Everyone is listed; names that match the search come first, then checked-in before not checked-in.
+    var out = rest.map(function (m, i) { return { m: m, s: (hit(m) ? 0 : 2) + (m.ci === false ? 1 : 0), i: i }; })
+      .sort(function (x, y) { return x.s - y.s || x.i - y.i; }).slice(0, 80).map(function (x) { return x.m; });
     if (!out.length) return '<div class="pk-none">' + (list.length ? tx("sm_nofind") : (k === "mem" ? tx("sm_nomem") : tx("sm_nostu"))) + "</div>";
-    return out.map(function (m) { return '<button type="button" class="pk-opt" data-act="sfset" data-k="' + k + '" data-v="' + esc(m.h) + '">' + esc(L === "fa" ? (m.n || m.en) : (m.en || m.n)) + "</button>"; }).join("");
+    return out.map(function (m) {
+      var st = m.ci === true ? " ci" : m.ci === false ? " noci" : "";
+      return '<button type="button" class="pk-opt' + st + (q && !hit(m) ? " far" : "") + '" data-act="sfset" data-k="' + k + '" data-v="' + esc(m.h) + '"><span>' + esc(L === "fa" ? (m.n || m.en) : (m.en || m.n)) + "</span>" + (st ? '<small>' + tx(m.ci ? "sm_ci_y" : "sm_ci_n") + "</small>" : "") + "</button>";
+    }).join("");
   }
   function pickBox(k, limit) {
     var f = S.sf, list = (k === "mem" ? S.cands : S.tcands) || [], picked = (k === "mem" ? f.mem : f.stu) || {}, chips = "", n = 0;
-    list.forEach(function (m) { if (picked[m.h]) { n++; chips += '<span class="pk-chip">' + esc(L === "fa" ? (m.n || m.en) : (m.en || m.n)) + '<button type="button" data-act="sfset" data-k="' + k + '" data-v="' + esc(m.h) + '" aria-label="x">×</button></span>'; } });
-    var full = limit && n >= limit;
-    return '<div class="pk">' + (chips ? '<div class="pk-chips">' + chips + "</div>" : "") + (full ? "" : '<input class="pk-in" data-pq="' + k + '" placeholder="' + tx("sm_search") + '" value="' + esc((S.pkq && S.pkq[k]) || "") + '" autocomplete="off"><div class="pk-res" id="pk-' + k + '">' + pickRes(k) + "</div>") + "</div>";
+    list.forEach(function (m) { if (picked[m.h]) { n++; chips += '<span class="pk-chip"><span>' + esc(L === "fa" ? (m.n || m.en) : (m.en || m.n)) + '</span><button type="button" data-act="sfset" data-k="' + k + '" data-v="' + esc(m.h) + '" aria-label="x">×</button></span>'; } });
+    var full = limit && n >= limit, open = !full && S.pkOpen === k;
+    return '<div class="pk' + (open ? " open" : "") + '" data-pk="' + k + '">' + (full ? "" : '<input class="pk-in" data-pq="' + k + '" placeholder="' + tx("sm_search") + '" value="' + esc((S.pkq && S.pkq[k]) || "") + '" autocomplete="off"><div class="pk-res" id="pk-' + k + '">' + pickRes(k) + "</div>") + (chips ? '<div class="pk-chips">' + chips + "</div>" : "") + "</div>";
   }
   /* Altitudes this load offers, as big buttons: full altitude with its number, and the Hop & Pop heights below it. */
   function altBlock(f, ld) {
@@ -646,9 +653,10 @@
     var hops = ha ? [ha] : HOPS.filter(function (x) { return !full || x < full; });
     if (am === "Hop & Pop") opts = hops; else if (am === "Full Altitude" || !am) opts = [0]; else opts = [0].concat(hops);
     if (opts.indexOf(+f.alt) < 0) f.alt = opts[0];
-    return '<div class="sf-l">' + tx("sm_alt") + "</div>" + sel("alt", f.alt, opts.map(function (x) {
-      return [x, x ? tx("sm_hop") + " · " + D(x.toLocaleString("en-US")) + " " + tx("sm_ft") : tx("sm_full") + (full ? " · " + D(full.toLocaleString("en-US")) + " " + tx("sm_ft") : "")];
-    }));
+    var lab = function (x) { return x ? tx("sm_hop") + " · " + D(x.toLocaleString("en-US")) + " " + tx("sm_ft") : tx("sm_full") + (full ? " · " + D(full.toLocaleString("en-US")) + " " + tx("sm_ft") : ""); };
+    // One altitude only: shown as fixed text; a dropdown only when there is a real choice.
+    if (opts.length === 1) return '<div class="sf-l">' + tx("sm_alt") + '</div><div class="sf-fixed">' + lab(opts[0]) + "</div>";
+    return '<div class="sf-l">' + tx("sm_alt") + "</div>" + sel("alt", f.alt, opts.map(function (x) { return [x, lab(x)]; }));
   }
   function freeSeats(ld, edit) { if (!ld) return 0; var l = ld.l; return Math.max(0, (+l.cap || 0) - (l.slots || []).length + (edit ? 1 : 0)); }
   function selfForm(key) {
@@ -663,7 +671,7 @@
         h += '<div class="sf-l">' + tx("sm_gsize") + "</div>" + sel("gsize", f.gsize, sizes.map(function (z) { return [z, L === "fa" ? D(z) + " نفر" : z + "-way"]; }));
         var tm = teamsGet();
         if (tm.length) h += '<div class="sf-l">' + tx("sm_team") + "</div>" + sel("team", f.team || "new", [["new", tx("sm_newteam")]].concat(tm.map(function (t2) { return [t2.id, t2.name + " · " + D(t2.m.length + 1)]; })));
-        h += '<div class="sf-l">' + tx("sm_pick") + " (" + D(+f.gsize - 1) + ")</div>" + pickBox("mem", +f.gsize - 1);
+        h += '<div class="sf-l">' + tx("sm_pick") + " (" + D(+f.gsize - 1) + " " + tx("sm_people") + ")</div>" + pickBox("mem", +f.gsize - 1);
       }
     }
     if (f.mode === "train") h += trainForm();
@@ -1549,7 +1557,9 @@
     if (a === "sfx") { S.sf = null; S.noscroll = true; render(); return true; }
     if (a === "sfset") {
       var k2 = t.dataset.k, v2 = t.dataset.v; S.sf.dirty = true;
-      if (k2 === "mem") { var cnt = 0; for (var mk in S.sf.mem) if (S.sf.mem[mk]) cnt++; if (!S.sf.mem[v2] && cnt >= (+S.sf.gsize || 2) - 1) { toast(tx("sm_e_gfull")); return true; } S.sf.mem[v2] = !S.sf.mem[v2]; if (S.pkq) S.pkq.mem = ""; }
+      if (k2 === "mem") { var cnt = 0; for (var mk in S.sf.mem) if (S.sf.mem[mk]) cnt++; var cm = (S.cands || []).filter(function (c0) { return c0.h === v2; })[0];
+        if (!S.sf.mem[v2] && cm && cm.ci === false) { toast(tx("sm_e_noci")); return true; }
+        if (!S.sf.mem[v2] && cnt >= (+S.sf.gsize || 2) - 1) { toast(tx("sm_e_gfull")); return true; } S.sf.mem[v2] = !S.sf.mem[v2]; if (S.pkq) S.pkq.mem = ""; if (S.sf.mem[v2] && cnt + 1 >= (+S.sf.gsize || 2) - 1) S.pkOpen = ""; }
       else if (k2 === "stu") { if (S.pkq) S.pkq.stu = ""; var multi = trainMulti(S.sf); if (!multi) { var was2 = !!S.sf.stu[v2]; S.sf.stu = {}; S.sf.stu[v2] = !was2; } else S.sf.stu[v2] = !S.sf.stu[v2]; }
       else {
         S.sf[k2] = v2;
@@ -1634,7 +1644,7 @@
   var BAR = "";
   var GMS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function topDate() { var n = new Date(), y = n.getFullYear(), m = n.getMonth() + 1, d = n.getDate(); if (L === "fa") { var j = g2j(y, m, d); return D(j[2]) + " " + JM[j[1] - 1] + " " + D(j[0]); } return d + " " + GMS[m - 1] + " " + y; }
-  var APPV = "76"; function fmtV(n) { n = parseInt(n, 10) || 1; var p = n - 1, mt = Math.floor(p / 30); return Math.floor(mt / 5) + "." + (mt % 5 + 1) + "." + (p % 30 + 1); }
+  var APPV = "77"; function fmtV(n) { n = parseInt(n, 10) || 1; var p = n - 1, mt = Math.floor(p / 30); return Math.floor(mt / 5) + "." + (mt % 5 + 1) + "." + (p % 30 + 1); }
   function viewShell() {
     BAR = ""; var forced = S.sess && S.sess.mustChange; if (isTandem() && S.tab !== "loads" && S.tab !== "set") S.tab = "loads";
     var body = forced ? pwBody() : (!S.dzSel && S.tab !== "set") ? viewDzPick() : S.tab === "loads" ? viewLoads() : S.tab === "log" ? viewLogTab() : S.tab === "set" ? viewSettings() : S.tab === "msgs" ? viewMsgs() : viewMe();
@@ -1729,9 +1739,18 @@
 
   /* A new day (Tehran time): everybody is checked out automatically (check-ins are kept per day), so the screen is refreshed at midnight. */
   var dayNow = todayTehran();
+  /* Pickers: the list stays open while the person is choosing (not tied to the keyboard focus, which drops on phones before the tap lands). */
+  function pkSet(k) { S.pkOpen = k || ""; var all = document.querySelectorAll(".pk"); for (var i = 0; i < all.length; i++) all[i].classList.toggle("open", !!k && all[i].dataset.pk === k); }
+  document.addEventListener("focusin", function (ev) { var i = ev.target; if (i && i.dataset && i.dataset.pq) pkSet(i.dataset.pq); });
+  document.addEventListener("pointerdown", function (ev) {
+    var tg = ev.target; if (!tg || !tg.closest) return;
+    // Keep the search box focused so the tap is not lost to the keyboard closing.
+    if (tg.closest(".pk-opt")) { ev.preventDefault(); return; }
+    if (S.pkOpen && !tg.closest(".pk")) pkSet("");
+  }, true);
   document.addEventListener("input", function (ev) {
     var i = ev.target; if (!i || !i.dataset || !i.dataset.pq || !S.sf) return;
-    S.pkq = S.pkq || {}; S.pkq[i.dataset.pq] = i.value; var box = document.getElementById("pk-" + i.dataset.pq); if (box) box.innerHTML = pickRes(i.dataset.pq);
+    S.pkq = S.pkq || {}; S.pkq[i.dataset.pq] = i.value; if (S.pkOpen !== i.dataset.pq) pkSet(i.dataset.pq); var box = document.getElementById("pk-" + i.dataset.pq); if (box) { box.innerHTML = pickRes(i.dataset.pq); box.scrollTop = 0; }
   });
   document.addEventListener("click", function (ev) {
     if (!S.sf || S.sf.dirty) return; var tg = ev.target;
