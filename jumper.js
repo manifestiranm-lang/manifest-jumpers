@@ -101,6 +101,10 @@
     s_lang: ["زبان", "Language"], s_notif: ["اعلان‌ها", "Notifications"], s_bg: ["تصاویر پس‌زمینه", "Background images"], s_on: ["روشن", "On"], s_off: ["خاموش", "Off"],
     s_acct: ["حساب کاربری", "Account"], s_app: ["دربارهٔ برنامه", "About the app"], s_ver: ["نسخهٔ وب‌اپ", "Web app version"], s_install: ["برای نصب: در مرورگر گزینهٔ «افزودن به صفحهٔ اصلی» را بزنید.", "To install: use “Add to Home screen” in your browser."], s_user: ["نام کاربری", "Username"],
     log_stats: ["آمار لاگ‌بوک", "Logbook statistics"], ls_base: ["پرش‌های قبل از ثبت در Manifest", "Before Manifest"], ls_rec: ["ثبت‌شده در Manifest", "Recorded in Manifest"], ls_jumps: ["پرش", "jumps"], ls_total: ["کل پرش‌ها", "Total jumps"], ls_year: ["پرش‌های امسال", "This year"], ls_last: ["آخرین پرش", "Last jump"], ls_max: ["بیشترین ارتفاع", "Max altitude"], ls_types: ["بر اساس نوع پرش", "By jump type"], ls_ago: ["{d} روز پیش", "{d} days ago"],
+    cur_h: ["جاماندگی (کتاب SIM بخش ۴-۲)", "Currency (SIM 4-2)"], cur_ok: ["جاری هستید؛ {d} روز از مهلت {l} روزه مانده", "Current: {d} of {l} days left"], cur_soon: ["فقط {d} روز از مهلت {l} روزه مانده؛ برای جاری ماندن زودتر بپرید", "Only {d} of {l} days left; jump soon to stay current"],
+    cur_due: ["{d} روز از آخرین پرش گذشته (مهلت {l} روز). طبق کتاب SIM پیش از پرش بعدی، دست‌کم یک پرش زیر نظر اینستراکتور یا دارنده‌ی رتبه‌ی آموزشی لازم است.", "{d} days since your last jump (limit {l}). SIM 4-2: your next jump must be under the supervision of an instructor or instructional rating holder."],
+    cur_long: ["بیش از یک سال از آخرین پرش گذشته. طبق کتاب SIM بازآموزی کامل لازم است؛ پیش از آمدن با منیفست هماهنگ کنید.", "Over a year since your last jump. SIM 4-2 calls for thorough refresher training; contact the manifest before you come."],
+    cur_unk: ["تاریخ آخرین پرش ثبت نشده", "No last jump date on record"], cur_lv: ["قانون {x}", "{x} rule"], cur_st: ["دانشجو (۳۰ روز)", "student (30 days)"], n_cur: ["مهلت جاماندگی شما گذشته؛ پرش بعدی باید زیر نظر مربی باشد", "Your currency has lapsed; your next jump must be supervised"],
     rd_h: ["وضعیت مدارک", "Readiness"], rd_left: ["{d} روز مانده", "{d} days left"], rd_exp: ["منقضی شده", "Expired"], rd_none: ["ثبت نشده", "Not set"], rd_rep: ["ریپک رزرو (موعد بعدی)", "Reserve repack (next due)"],
     pickDate: ["انتخاب تاریخ", "Pick a date"], cal_clear: ["پاک کردن", "Clear"], p_jt: ["نوع", "Type"], dp_d: ["روز", "Day"], dp_m: ["ماه", "Month"], dp_y: ["سال", "Year"], close: ["بستن", "Close"]
   });
@@ -312,6 +316,8 @@
   }
   function detectExpiry() {
     if (!S.me || !S.me.found) return;
+    if (S.log === null || S.log === undefined) refreshLog().then(function (ch) { if (ch) { detectExpiry(); softRender(); } });
+    var cu = currencyInfo(); if (cu && (cu.st === "due" || cu.st === "long")) addNote("cur-" + cu.limit + "-" + (cu.days > 365 ? "y" : "d"), "n_cur", {}, "⏳", { tab: "me" });
     var p = prof(), e = ext(), items = [["w_mem", p.membership_expiry], ["w_med", e.medicalExpiry], ["w_ins", e.insuranceExpiry]];
     if (p.reserve_repack_date && p.rig_ownership !== "Rental") { var d = new Date(p.reserve_repack_date + "T12:00:00Z"); if (!isNaN(d)) { d.setUTCDate(d.getUTCDate() + 180); items.push(["w_rep", d.toISOString().slice(0, 10)]); } }
     items.forEach(function (it) {
@@ -1477,6 +1483,25 @@
     h += '<div class="folders">' + FOLDERS.map(function (f) { return '<button class="folder" style="--c:' + f[2] + '" data-folder="' + f[0] + '"><span class="fi">' + ic(f[1]) + "</span><b>" + tx(f[0]) + "</b></button>"; }).join("") + "</div>";
     return h;
   }
+  /* Currency per USPA SIM 4-2: students 30 days, A license 60, B 90, C/D 180; the license is checked against the jump numbers of SIM 3-1 (A 25, B 50, C 200, D 500). */
+  function currencyInfo() {
+    var p = prof(), e = ext(); if (e.skydiverCategory === "Tandem Passenger") return null;
+    var lic = String(p.license_type || "").toUpperCase(), held = lic === "D" || lic === "E" ? 4 : lic === "C" ? 3 : lic === "B" ? 2 : lic === "A" ? 1 : 0;
+    if (e.skydiverCategory === "Student") held = 0;
+    var j = +e.totalJumps || 0, byJ = j >= 500 ? 4 : j >= 200 ? 3 : j >= 50 ? 2 : j >= 25 ? 1 : 0, lv = held && j ? Math.min(held, byJ) : held;
+    var limit = [30, 60, 90, 180, 180][lv], last = e.lastJumpDate || "";
+    (S.log || []).forEach(function (r) { if (r.d && r.d > last) last = r.d; });
+    var name = lv ? (L === "fa" ? "لایسنس " : "") + "ABCD"[lv - 1] + (L === "fa" ? "" : " license") : tx("cur_st");
+    if (!last) return { st: "unk", lv: name, limit: limit };
+    var days = -(daysUntil(last) || 0), left = limit - days;
+    return { st: days >= 365 ? "long" : days > limit ? "due" : left <= 7 ? "soon" : "ok", lv: name, limit: limit, days: days, left: left };
+  }
+  function currencyBlock() {
+    var c = currencyInfo(); if (!c) return "";
+    var txt = c.st === "unk" ? tx("cur_unk") : c.st === "ok" ? fmt(tx("cur_ok"), { d: c.left, l: c.limit }) : c.st === "soon" ? fmt(tx("cur_soon"), { d: c.left, l: c.limit }) : c.st === "due" ? fmt(tx("cur_due"), { d: c.days, l: c.limit }) : tx("cur_long");
+    var cls = c.st === "ok" ? "ok" : c.st === "soon" ? "warn" : c.st === "unk" ? "na" : "bad";
+    return '<div class="stc-t">' + tx("cur_h") + ' · ' + esc(fmt(tx("cur_lv"), { x: c.lv })) + '</div><div class="rdt cur ' + cls + '"><i></i><span class="grow"><em>' + esc(D(txt)) + "</em></span></div>";
+  }
   function statusCard() {
     var e = ext(), p = prof(), today = todayTehran(), st = "none", until = e.cardUntil || "", from = e.cardDate || "", y = +e.cardYellow || 0;
     if (e.cardRed && (!until || until >= today)) st = "red";
@@ -1487,6 +1512,7 @@
     h += "</div>";
     var due = ""; if (p.reserve_repack_date) { var d = new Date(p.reserve_repack_date + "T12:00:00Z"); if (!isNaN(d)) { d.setUTCDate(d.getUTCDate() + 180); due = d.toISOString().slice(0, 10); } }
     var items = [["w_mem", p.membership_expiry], ["w_med", e.medicalExpiry], ["w_ins", e.insuranceExpiry], ["rd_rep", due]];
+    h += currencyBlock();
     h += '<div class="stc-t">' + tx("rd_h") + '</div><div class="stc-g">';
     items.forEach(function (it) { var dl = it[1] ? daysUntil(it[1]) : null, cls = dl === null ? "na" : dl < 0 ? "bad" : dl <= 30 ? "warn" : "ok", txt = dl === null ? tx("rd_none") : dl < 0 ? tx("rd_exp") : fmt(tx("rd_left"), { d: dl }); h += '<div class="rdt ' + cls + '"><i></i><span class="grow"><b>' + tx(it[0]) + "</b><em>" + txt + "</em></span></div>"; });
     return h + "</div></div>";
@@ -1648,7 +1674,7 @@
   var BAR = "";
   var GMS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function topDate() { var n = new Date(), y = n.getFullYear(), m = n.getMonth() + 1, d = n.getDate(); if (L === "fa") { var j = g2j(y, m, d); return D(j[2]) + " " + JM[j[1] - 1] + " " + D(j[0]); } return d + " " + GMS[m - 1] + " " + y; }
-  var APPV = "80"; function fmtV(n) { n = parseInt(n, 10) || 1; var p = n - 1, mt = Math.floor(p / 30); return Math.floor(mt / 5) + "." + (mt % 5 + 1) + "." + (p % 30 + 1); }
+  var APPV = "81"; function fmtV(n) { n = parseInt(n, 10) || 1; var p = n - 1, mt = Math.floor(p / 30); return Math.floor(mt / 5) + "." + (mt % 5 + 1) + "." + (p % 30 + 1); }
   function viewShell() {
     BAR = ""; var forced = S.sess && S.sess.mustChange; if (isTandem() && S.tab !== "loads" && S.tab !== "set") S.tab = "loads";
     var body = forced ? pwBody() : (!S.dzSel && S.tab !== "set") ? viewDzPick() : S.tab === "loads" ? viewLoads() : S.tab === "log" ? viewLogTab() : S.tab === "set" ? viewSettings() : S.tab === "msgs" ? viewMsgs() : viewMe();

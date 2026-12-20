@@ -972,3 +972,4 @@ img.avatar { object-fit: contain !important; background: #eef2ec; width: 64px; h
 .pp-r.me { box-shadow: inset -4px 0 0 #f08a24 !important; }
 .pp-r { grid-template-columns: .35fr 1.55fr .8fr .95fr 1.75fr .95fr !important; }
 .pp-r .pp-det { white-space: normal !important; overflow: visible !important; line-height: 1.25; }
+.rdt.cur { margin-bottom: 4px; } .rdt.cur em { font-size: 12px; line-height: 1.55; white-space: normal; }
