@@ -114,7 +114,7 @@ const OPT = {
   nationalityType: [["Iranian", "ایرانی", "Iranian"], ["Foreign", "خارجی", "Foreign"]],
   blood: O(["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]).concat([["Unknown", "نمی‌دانم", "I don't know"]]),
   category: [["Skydiver", "اسکای دایور", "Skydiver"], ["Student", "شاگرد", "Student"], ["Tandem Passenger", "مسافر تندم", "Tandem Passenger"]],
-  training: [["AFF Student", "شاگرد AFF", "AFF Student"], ["Static Line Student", "شاگرد استاتیک‌لاین", "Static Line Student"], ["IAD Student", "شاگرد IAD", "IAD Student"], ["Solo Student", "شاگرد سولو", "Solo Student"]],
+  training: [["AFF Student", "AFF", "AFF"], ["Static Line Student", "استاتیک‌لاین (SL)", "Static Line (SL)"], ["IAD Student", "IAD", "IAD"], ["Tandem Student", "تندم", "Tandem"], ["Solo Student", "سولو", "Solo"]],
   tandem: [["Tandem Fun Jumper", "فان‌جامپر تندم", "Tandem Fun Jumper"], ["Tandem Student", "شاگرد تندم", "Tandem Student"]],
   org: [["USPA", "USPA", "USPA"], ["BPA", "BPA", "BPA"], ["FAI", "FAI", "FAI"], ["PASA (South Africa)", "PASA (آفریقای جنوبی)", "PASA (South Africa)"], ["CSPA (Canada)", "CSPA (کانادا)", "CSPA (Canada)"], ["APF (Australia)", "APF (استرالیا)", "APF (Australia)"],
     ["Iran Air Sports Federation", "انجمن ورزش‌های هوایی ایران", "Iran Air Sports Association"], ["Iran Civil Aviation Organization", "سازمان هواپیمایی کشوری ایران", "Iran Civil Aviation Organization"], ["Other", "سایر", "Other"]],
@@ -184,7 +184,7 @@ const RO = (id, lab) => `<div class="ro-wrap" id="w-${id}"><span class="l" style
 function FILE(kind) { const f = S.files[kind]; return `<div class="file-row${f ? " has" : ""}" data-fr="${kind}"><div class="nm"><b>${flabel(kind)}</b> <small class="fnote">${fnote(kind)}</small><br><span class="fn">${f ? esc(f.name) : t("noFile")}</span></div><label class="btn" style="margin:0">${t("choose")}<input type="file" data-file="${kind}" accept="image/jpeg,image/png,image/webp,application/pdf" style="display:none"></label></div>`; }
 
 const hasIns = () => ["insuranceProvider", "insurancePolicyNumber", "insuranceExpiry"].some((k) => String(val(k) || "").trim() !== "");
-function refreshDocs() { const g = document.querySelector(".file-grid"); if (g) g.innerHTML = docKinds().map(FILE).join(""); }
+function refreshDocs() { /* the wizard draws each upload in its own step */ }
 /* Documents to upload: both sides of the national ID card, one photo per license, and medical and insurance always offered (optional). */
 const ORD = [["اول", "دوم", "سوم", "چهارم", "پنجم", "ششم"], ["1st", "2nd", "3rd", "4th", "5th", "6th"]];
 function flabel(kind) {
@@ -194,58 +194,226 @@ function flabel(kind) {
 }
 const fnote = (kind) => (/^license\d+$/.test(kind) ? t("n_licenseX") : t("n_" + kind));
 function docKinds() {
-  const c = cat(), k = ["photo"].concat(val("nationalityType") === "Iranian" ? ["nationalId", "nationalIdBack"] : ["passport"]);
+  const c = cat(), k = ["photo"].concat(val("nationalityType") === "Iranian" ? ["nationalId", "nationalIdBack"] : ["passport"]); k.push("bloodTest");
   if (c === "Skydiver") { k.push("license"); S.v.extraLicenses.forEach((_, i) => k.push("license" + (i + 2))); }
-  if (c !== "Tandem Passenger") k.push("logbook");
-  if (c !== "Tandem Passenger" && val("rigOwnership") === "Own") k.push("dataCard");
-  return k.concat(["medical", "insurance"]);
+  if (c && c !== "Tandem Passenger") { k.push("logbook"); (S.v.rigs || []).forEach((r) => { if (r.own) { k.push("dataCard:" + r.id, "rigPhoto:" + r.id); (r.canopies || []).forEach((cn) => k.push("canopyPhoto:" + cn.id)); } }); }
+  if (c === "Skydiver" && S.v.isWingsuitPilot) (S.v.wingsuits || []).forEach((w) => { if (w.own) k.push("wingsuitPhoto:" + w.id); });
+  return k.concat(["medical", "insurance", "signature"]);
 }
+/* ---------- step-by-step wizard ---------- */
+Object.assign(LBL, {
+  stepOf: ["قدم {a} از {b}", "Step {a} of {b}"], next: ["بعدی", "Next"], back: ["قبلی", "Back"], skipHint: ["موارد بدون ستاره را می‌توانید خالی بگذارید و «بعدی» را بزنید.", "Fields without a star can be left empty; just press Next."],
+  st_personal: ["اطلاعات شخصی", "Personal details"], st_emerg: ["تماس اضطراری و گروه خونی", "Emergency contact and blood group"], st_type: ["شما کدام هستید؟", "Which are you?"],
+  st_lic: ["لایسنس و عضویت", "License and membership"], st_hist: ["سابقه‌ی پرش", "Jump history"], st_qual: ["صلاحیت‌ها و رشته‌ها", "Ratings and disciplines"], st_gear: ["تجهیزات", "Equipment"],
+  st_med: ["پزشکی و بیمه", "Medical and insurance"], st_student: ["آموزش و عضویت", "Training and membership"], st_consent: ["رضایت‌نامه و اظهارنامه‌ی سلامت", "Consent and health declaration"], st_account: ["ساخت حساب", "Create your account"],
+  idUser: ["این شماره، نام کاربری شما برای ورود به برنامه می‌شود.", "This number becomes your username for signing in."],
+  front: ["رو", "Front"], backSide: ["پشت", "Back"], f_photo: ["عکس ۳×۴", "3×4 photo"], f_bloodTest: ["آزمایش خون", "Blood test"],
+  btHint: ["اگر جواب آزمایش خون دارید، عکسش را بگذارید؛ در شرایط اضطراری به تیم پزشکی کمک می‌کند گروه خون و وضعیت شما را سریع بدانند.", "If you have a blood test result, add a photo; in an emergency it helps the medical team know your blood group and condition quickly."],
+  t_sky: ["اسکای‌دایور", "Skydiver"], t_sky_d: ["گواهی دارم یا خودم می‌پرم", "I hold a licence or jump on my own"], t_stu: ["دانشجو", "Student"], t_stu_d: ["در حال آموزش هستم", "I am in training"], t_tan: ["مسافر تندم", "Tandem passenger"], t_tan_d: ["همراه مربی تندم می‌پرم", "I jump with a tandem instructor"],
+  hasMember: ["عضویت در سازمان دارید؟", "Are you a member of an organisation?"], yes: ["بله", "Yes"], no: ["خیر", "No"],
+  trainMethod: ["نوع آموزش", "Training method"], instructorName: ["نام مربی (اختیاری)", "Your instructor (optional)"], instrNone: ["هیچ‌کدام / نمی‌دانم", "None / not sure"],
+  rigN: ["ریگ {n}", "Rig {n}"], addRig: ["+ افزودن ریگ دیگر", "+ Add another rig"], addCanopy: ["+ کانوپی دیگر برای این ریگ", "+ Another canopy for this rig"], canopyN: ["کانوپی {n}", "Canopy {n}"],
+  rentNote: ["اگر چتر کرایه‌ای می‌پرید، مدل و سایز آخرین کانوپی‌ای را که پریده‌اید بنویسید تا کانوپی مناسب به شما داده شود.", "If you jump a rented rig, give the model and size of the last canopy you flew so you get a suitable one."],
+  f_dataCard: ["دیتاکارت ریگ", "Rig data card"], f_rigPhoto: ["عکس کامل ریگ", "Full rig photo"], f_canopyPhoto: ["عکس کانوپی", "Canopy photo"], f_wingsuitPhoto: ["عکس وینگ‌سوت", "Wingsuit photo"],
+  dcNote: ["بعد از هر ریپک رزرو، عکس دیتاکارت جدید را بفرستید.", "Send a new data card photo after every reserve repack."],
+  wsN: ["وینگ‌سوت {n}", "Wingsuit {n}"], addWs: ["+ افزودن وینگ‌سوت", "+ Add a wingsuit"], wsOwnQ: ["وینگ‌سوت", "Wingsuit"], wsLocked: ["وینگ‌سوت از ۲۰۰ پرش به بالا فعال می‌شود.", "Wingsuit opens from 200 jumps."],
+  camApprove: ["فیلم‌برداری بین ۱۰۰ تا ۲۰۰ پرش با تأیید دراپ‌زون است؛ از ۲۰۰ پرش آزاد است.", "Camera flying from 100 to 200 jumps needs the drop zone's approval; from 200 jumps it is free."],
+  consentRead: ["تا آخر متن را بخوانید؛ بعد می‌توانید تیک بزنید.", "Read to the end; then you can tick the box."], consentOk: ["همه‌ی متن را خواندم و می‌پذیرم.", "I have read all of it and I agree."],
+  sign: ["امضا", "Signature"], signHint: ["با انگشت یا موس داخل کادر امضا کنید.", "Sign inside the box with your finger or mouse."], signClear: ["پاک کردن امضا", "Clear signature"], signDate: ["تاریخ", "Date"],
+  needConsent: ["رضایت‌نامه را بخوانید، تیک بزنید و امضا کنید.", "Read the consent, tick the box and sign."], removeRig: ["حذف این ریگ", "Remove this rig"], logbookPage: ["عکس صفحه‌ی آخر لاگ‌بوک", "Photo of the last logbook page"],
+});
+function FILEX(kind, label, note, req) { const f = S.files[kind]; return `<div class="file-row${f ? " has" : ""}" data-fr="${kind}"><div class="nm"><b class="${req ? "req" : ""}">${esc(label)}</b>${note ? ` <small class="fnote">${esc(note)}</small>` : ""}<br><span class="fn">${f ? esc(f.name) : t("noFile")}</span></div><label class="btn" style="margin:0">${t("choose")}<input type="file" data-file="${kind}" accept="image/jpeg,image/png,image/webp,application/pdf" style="display:none"></label></div>`; }
+const DOCREQ_DEFAULT = { photo: true, nationalId: true, passport: true, license: true, dataCard: true, logbook: true, bloodTest: false, medical: false, insurance: false, rigPhoto: false, canopyPhoto: false, wingsuitPhoto: false };
+const docReq = (k) => { const c = S.docReq || DOCREQ_DEFAULT; return !!(k in c ? c[k] : DOCREQ_DEFAULT[k]); };
+if (!S.v.rigs) S.v.rigs = [{ id: "r1", own: false, container: "", reserve: "", repack: "", canopies: [{ id: "c1", model: "", size: "" }] }];
+if (!S.v.wingsuits) S.v.wingsuits = [];
+S.step = 0;
+const ICON = {
+  sky: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 26C8 15 19 8 32 8s24 7 24 18" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M8 26l14 0 4 6m30-6H42l-4 6M26 32l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="44" r="5" fill="currentColor"/><path d="M32 49v7m-6-4 6-3 6 3" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/></svg>',
+  stu: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 24 32 12l26 12-26 12z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M16 30v12c0 4 7 8 16 8s16-4 16-8V30" fill="none" stroke="currentColor" stroke-width="4"/><path d="M54 26v14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>',
+  tan: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 24C10 14 20 8 32 8s22 6 22 16" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M10 24l13 8m31-8-13 8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="27" cy="38" r="5" fill="currentColor"/><circle cx="38" cy="42" r="5" fill="currentColor"/><path d="M27 43l-4 12m15-8 3 10M27 43l11 4" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/></svg>',
+};
+function stepList() {
+  const c = cat(), L2 = [["personal", "st_personal"], ["emerg", "st_emerg"], ["type", "st_type"]];
+  if (c === "Skydiver") L2.push(["lic", "st_lic"], ["hist", "st_hist"], ["qual", "st_qual"], ["gear", "st_gear"], ["med", "st_med"]);
+  else if (c === "Student") L2.push(["student", "st_student"], ["hist", "st_hist"], ["gear", "st_gear"], ["med", "st_med"]);
+  else if (c === "Tandem Passenger") L2.push(["med", "st_med"]);
+  else L2.push(["more", ""], ["more2", ""], ["more3", ""], ["more4", ""], ["more5", ""]);
+  L2.push(["consent", "st_consent"], ["account", "st_account"]);
+  return L2;
+}
+function gearHtml() {
+  const c = cat(), sky = c === "Skydiver", total = num("totalJumps");
+  const rigs = S.v.rigs;
+  let h = "";
+  rigs.forEach((r, i) => {
+    const can = r.canopies || [];
+    h += `<div class="rigbox"><div class="rig-h"><b>${t("rigN").replace("{n}", shown(i + 1))}</b>${SEGX("rig:" + i, r.own ? "Own" : "Rental")}${i > 0 ? `<button type="button" class="btn sm" data-rmrig="${i}">${t("removeRig")}</button>` : ""}</div>`;
+    if (r.own) {
+      h += `<div class="grid">${DDX("container", i, null, r.container, containerOpts(), "rigType")}${DDX("reserve", i, null, r.reserve, reserveOpts(), "reserveModel")}${DATEX(i, r.repack)}</div>`;
+      can.forEach((cn, j) => { h += `<div class="grid can"><span class="sub-t">${t("canopyN").replace("{n}", shown(j + 1))}</span>${DDX("main", i, j, cn.model, canopyOpts(), "mainModel")}<label class="f"><span class="l">${t("mainSize")}</span><input type="text" class="ltr" inputmode="decimal" data-rigk="size" data-ri="${i}" data-ci="${j}" value="${esc(shown(cn.size || ""))}"></label>${j > 0 ? `<button type="button" class="btn sm" data-rmcan="${i}:${j}">${t("remove")}</button>` : ""}</div>`;
+        h += FILEX(`canopyPhoto:${cn.id}`, `${t("f_canopyPhoto")} · ${t("canopyN").replace("{n}", shown(j + 1))}`, docReq("canopyPhoto") ? "" : t("n_medical"), docReq("canopyPhoto")); });
+      h += `<button type="button" class="btn" data-addcan="${i}">${t("addCanopy")}</button>`;
+      h += FILEX(`dataCard:${r.id}`, t("f_dataCard"), docReq("dataCard") ? t("dcNote") : t("n_dataCard"), docReq("dataCard")) + FILEX(`rigPhoto:${r.id}`, t("f_rigPhoto"), docReq("rigPhoto") ? "" : t("n_medical"), docReq("rigPhoto"));
+    } else {
+      const cn = can[0] || { id: "c" + i, model: "", size: "" };
+      h += `<small class="hint" style="margin:0 0 10px">${t("rentNote")}</small><div class="grid">${DDX("main", i, 0, cn.model, canopyOpts(), "rentalLastCanopyModel")}<label class="f"><span class="l">${t("rentalLastCanopySize")}</span><input type="text" class="ltr" inputmode="decimal" data-rigk="size" data-ri="${i}" data-ci="0" value="${esc(shown(cn.size || ""))}"></label></div>`;
+    }
+    h += `</div>`;
+  });
+  h += `<button type="button" class="btn" id="addRig">${t("addRig")}</button>${RO("wl", "wl")}`;
+  if (sky) {
+    const ok = total !== null && !Number.isNaN(total) && total >= 200;
+    h += `<span class="sub-t">${t("wsOwnQ")}</span>`;
+    if (!ok) h += `<small class="hint">${t("wsLocked")}</small>`;
+    else {
+      h += `<div class="chips"><label class="chip${S.v.isWingsuitPilot ? " on" : ""}" id="pilotChip"><input type="checkbox" data-bool="isWingsuitPilot"${S.v.isWingsuitPilot ? " checked" : ""}>${t("isWingsuitPilot")}</label></div>`;
+      if (S.v.isWingsuitPilot) {
+        if (!S.v.wingsuits.length) S.v.wingsuits.push({ id: "w1", own: true, model: "" });
+        S.v.wingsuits.forEach((w, k) => { h += `<div class="rigbox"><div class="rig-h"><b>${t("wsN").replace("{n}", shown(k + 1))}</b>${SEGX("ws:" + k, w.own ? "Own" : "Rental")}${k > 0 ? `<button type="button" class="btn sm" data-rmws="${k}">${t("remove")}</button>` : ""}</div>${w.own ? `<div class="grid">${DDX("ws", k, null, w.model, wingsuitOpts(), "wingsuitModel")}</div>${FILEX(`wingsuitPhoto:${w.id}`, t("f_wingsuitPhoto"), docReq("wingsuitPhoto") ? "" : t("n_medical"), docReq("wingsuitPhoto"))}` : ""}</div>`; });
+        h += `<button type="button" class="btn" id="addWs">${t("addWs")}</button><div class="grid">${IN("totalWingsuitJumps", {})}${IN("currentWingsuitJumps", {})}</div>`;
+      }
+    }
+  }
+  return h;
+}
+const SEGX = (key, cur) => `<div class="seg sm" role="group">${[["Own", t("own")], ["Rental", t("rental")]].map((x) => `<button type="button" class="${cur === x[0] ? "on" : ""}" data-segx="${key}" data-v="${x[0]}">${esc(x[1])}</button>`).join("")}</div>`;
+function DDX(field, i, j, cur, opts, label) {
+  const k = `rig_${field}_${i}_${j == null ? "" : j}`;
+  DD[k] = { opts, search: true, other: true, group: true, rig: { field, i, j } };
+  const lab = cur ? (opts.find((x) => x[0] === cur) ? ol(opts, cur) : cur) : "";
+  const typed = S.other[k] || (cur && !opts.some((x) => x[0] === cur));
+  return `<div class="f"><span class="l">${t(label)}</span><button type="button" class="dd-btn" data-dd="${k}"><span class="v${lab ? "" : " ph"}">${esc(typed ? t("other") : lab || t("select"))}</span><i class="chev"></i></button>${typed ? `<input type="text" class="ltr" style="margin-top:8px" placeholder="${t("typeModel")}" data-rigtxt="${field}" data-ri="${i}" data-ci="${j == null ? "" : j}" value="${esc(cur)}">` : ""}</div>`;
+}
+function DATEX(i, cur) { const k = `rig_repack_${i}`; const txt = fmtDate(cur); return `<div class="f"><span class="l">${t("reserveRepackDate")}</span><button type="button" class="dd-btn" data-date="${k}"><span class="v${txt ? " dt" : " ph"}">${esc(txt || t("pickDate"))}</span><span class="cal-ic">📅</span></button></div>`; }
+function stepHtml(id) {
+  const iran = val("nationalityType") === "Iranian", c = cat();
+  switch (id) {
+    case "personal": return `<span class="l" style="display:block;font-size:13.5px;color:#d5ddcb;margin-bottom:6px">${t("nationalityType")}</span>${SEG("nationalityType", OPT.nationalityType)}<div class="grid">${iran ? IN("nationalId", { req: 1, ltr: 1, m: "id", hint: "idUser" }) : IN("passportNumber", { req: 1, ltr: 1, m: "upper", hint: "idUser" }) + IN("nationalityCountry", { req: 1 })}</div>
+      <div class="grid">${IN("firstFa", { req: 1 })}${IN("lastFa", { req: 1 })}${IN("firstEn", { req: 1, ltr: 1 })}${IN("lastEn", { req: 1, ltr: 1 })}${IN("fatherFa", { req: 1 })}${IN("fatherEn", { req: 1, ltr: 1 })}
+      ${DDC("gender", { req: 1, opts: OPT.gender })}${DATE("birthDate", { req: 1 })}${RO("age", "age")}${IN("phone", { req: 1, type: "tel", ltr: 1, m: "tel", ac: "tel" })}${IN("email", { type: "email", ltr: 1, ac: "email", m: "" })}${IN("heightCm", { req: 1 })}${IN("weightKg", { req: 1 })}${RO("bmi", "bmi")}</div>
+      <div class="file-grid">${FILEX("photo", t("f_photo"), "", docReq("photo"))}${iran ? `<div class="idpair"><span class="l${docReq("nationalId") ? " req" : ""}">${t("f_nationalId").replace(/\s*\(.*\)/, "")}</span><div class="idbtns">${FILEX("nationalId", t("front"), "", docReq("nationalId"))}${FILEX("nationalIdBack", t("backSide"), "", docReq("nationalId"))}</div></div>` : FILEX("passport", t("f_passport"), "", docReq("passport"))}</div>`;
+    case "emerg": return `<div class="grid">${IN("emergencyNameFa", { req: 1 })}${IN("emergencyNameEn", { req: 1, ltr: 1 })}${IN("emergencyPhone", { req: 1, type: "tel", ltr: 1, m: "tel" })}${DDC("emergencyRelation", { req: 1, opts: OPT.rel })}${DDC("bloodType", { req: 1, opts: OPT.blood })}</div>
+      <small class="hint">${t("btHint")}</small><div class="file-grid">${FILEX("bloodTest", t("f_bloodTest"), docReq("bloodTest") ? "" : t("n_medical"), docReq("bloodTest"))}</div>`;
+    case "type": return `<div class="typecards${c ? " picked" : ""}">${[["Skydiver", "sky", "t_sky"], ["Student", "stu", "t_stu"], ["Tandem Passenger", "tan", "t_tan"]].map(([v, ic, k]) => `<button type="button" class="tcard${c === v ? " on" : ""}" data-seg="skydiverCategory" data-v="${v}"><span class="tic">${ICON[ic]}</span><b>${t(k)}</b><small>${t(k + "_d")}</small></button>`).join("")}</div>`;
+    case "lic": { const ext = S.v.extraLicenses.map((e, i) => `<div class="row2"><div class="f" style="margin:0"><span class="l">${t("authority")}</span><button type="button" class="dd-btn" data-ext-dd="${i}"><span class="v">${esc(ol(OPT.org, e.authority))}</span><i class="chev"></i></button></div><label class="f" style="margin:0"><span class="l">${t("number")}</span><input type="text" data-ext="${i}" data-f="number" class="ltr" value="${esc(e.number)}"></label><button type="button" class="btn" data-rm="${i}">${t("remove")}</button></div>${FILEX("license" + (i + 2), flabel("license" + (i + 2)), t("n_licenseX"), docReq("license"))}`).join("");
+      return `<div class="grid">${DDC("organization", { opts: OPT.org })}${DDC("licenseType", { opts: licenseOpts() })}${IN("licenseNumber", { ltr: 1 })}${IN("membershipNumber", { ltr: 1 })}${DATE("membershipExpiry", {})}</div>${FILEX("license", flabel("license"), t("n_license"), docReq("license"))}
+        <span class="sub-t">${t("extraLicenses")}</span>${ext}${S.v.extraLicenses.length < 5 ? `<button type="button" class="btn" id="addExt" style="margin:4px 0 14px">${t("addMore")}</button>` : ""}`; }
+    case "student": { const m = val("studentTraining"); const meth = { "AFF Student": "AFF", "Static Line Student": "SL", "IAD Student": "IAD", "Tandem Student": "Tandem", "Solo Student": "Solo" }[m] || "";
+      const list = (S.instr && S.instr[meth]) || []; if (meth && !S.instr[meth]) loadInstr(meth);
+      return `<span class="l" style="display:block;font-size:13.5px;color:#d5ddcb;margin-bottom:6px">${t("hasMember")}</span>${SEG("hasMember", [["yes", t("yes"), t("yes")], ["no", t("no"), t("no")]])}
+        ${val("hasMember") === "yes" ? `<div class="grid">${DDC("organization", { label: "organizationM", opts: OPT.org })}${IN("membershipNumber", { ltr: 1 })}${DATE("membershipExpiry", {})}</div>` : ""}
+        <div class="grid">${DDC("studentTraining", { req: 1, label: "trainMethod", opts: OPT.training })}${meth ? DDC("instructorName", { opts: [["", t("instrNone"), t("instrNone")]].concat(list.map((n) => [n, n, n])) }) : ""}</div>`; }
+    case "hist": return `<div class="grid">${DATE("lastJumpDate", {})}${IN("totalJumps", {})}${IN("jumpsLast12Months", {})}</div><small class="hint" style="margin:-6px 0 14px">${t("expHint")}</small><div class="file-grid">${FILEX("logbook", t("logbookPage"), "", docReq("logbook") && (c === "Skydiver" || (num("totalJumps") || 0) > 0))}</div>`;
+    case "qual": return `<span class="sub-t">${t("g_coach")}</span>${CHIPS("rating", OPT.gCoach)}<span class="sub-t">${t("g_inst")}</span>${CHIPS("rating", OPT.gInst)}<span class="sub-t">${t("g_exam")}</span>${CHIPS("rating", OPT.gExam)}<span class="sub-t">${t("disciplines")}</span>${CHIPS("disc", OPT.disc)}<small class="hint" style="margin:-6px 0 12px">${t("camApprove")} ${t("qualHint")}</small>`;
+    case "gear": return gearHtml();
+    case "med": { const opt = c === "Tandem Passenger"; if (!["FAA Medical", "Iran CAO Medical", "Medical Certificate"].includes(val("medicalType")) && S.v.medicalExpiry) S.v.medicalExpiry = "";
+      const validMed = ["FAA Medical", "Iran CAO Medical", "Medical Certificate"].includes(val("medicalType"));
+      return `<div class="grid">${DDC("medicalType", { opts: OPT.medical })}${validMed ? DATE("medicalExpiry", {}) : ""}${IN("medicalNotes", {})}</div><div class="file-grid">${FILEX("medical", t("f_medical"), opt || !docReq("medical") ? t("n_medical") : "", !opt && docReq("medical"))}</div>
+        <span class="sub-t">${t("sec_ins")}</span><div class="grid">${IN("insuranceProvider", {})}${IN("insurancePolicyNumber", { ltr: 1 })}${DATE("insuranceExpiry", {})}</div><div class="file-grid">${FILEX("insurance", t("f_insurance"), opt || !docReq("insurance") ? t("n_insurance") : "", !opt && docReq("insurance"))}</div>`; }
+    case "consent": { const C = S.consent || window.CONSENT_DEFAULT; const parts = C[L] || C.en || C.fa;
+      return `<div class="consent" id="consentBox">${parts.map(([h2, p]) => `<h3>${esc(h2)}</h3><p>${esc(p)}</p>`).join("")}<div id="consentEnd"></div></div><small class="hint" id="consentHint">${S.v.consentRead ? "" : t("consentRead")}</small>
+        <label class="chip${S.v.consentOk ? " on" : ""}${S.v.consentRead ? "" : " off"}" id="consentChip"><input type="checkbox" data-bool="consentOk"${S.v.consentOk ? " checked" : ""}${S.v.consentRead ? "" : " disabled"}>${t("consentOk")}</label>
+        <span class="sub-t">${t("sign")} <small>· ${t("signDate")}: ${fmtDate(TODAY)}</small></span><canvas id="signPad" class="signpad" width="600" height="180"></canvas><small class="hint">${t("signHint")}</small><button type="button" class="btn sm" id="signClear">${t("signClear")}</button>`; }
+    case "account": return `<div class="userbox">${t("userIs")} <b id="ub">—</b><small class="hint" style="margin:0">${t("userHint")}</small></div><div class="grid">${IN("password", { req: 1, type: "password", ltr: 1, ac: "new-password", m: "" })}${IN("password2", { req: 1, type: "password", ltr: 1, ac: "new-password", m: "" })}</div><small class="hint" style="margin:-6px 0 12px">${t("passHint")}</small>`;
+    default: return "";
+  }
+}
+S.instr = {};
+function loadInstr(m) { S.instr[m] = []; fetch(`${cfg().url}/rest/v1/rpc/reg_instructors`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify({ p_method: m }) }).then((r) => (r.ok ? r.json() : [])).then((l) => { S.instr[m] = Array.isArray(l) ? l : []; if (S.steps && S.steps[S.step] && S.steps[S.step][0] === "student") rerender(); }).catch(() => {}); }
+
 function render() {
   for (const k of Object.keys(DD)) delete DD[k];
-  document.documentElement.lang = L; document.documentElement.dir = L === "fa" ? "rtl" : "ltr"; document.title = "Manifest — " + t("title");
+  document.documentElement.lang = L; document.documentElement.dir = RTL() ? "rtl" : "ltr"; document.title = "Manifest — " + t("title");
   document.querySelectorAll(".lang button").forEach((b) => b.classList.toggle("on", b.dataset.l === L));
-  $("title").textContent = t("title"); $("tag").textContent = t("tag"); $("intro").textContent = t("intro"); $("send").textContent = t("send");
-  const iran = val("nationalityType") === "Iranian", c = cat();
+  $("title").textContent = t("title"); $("tag").textContent = t("tag"); $("intro").textContent = t("intro");
+  const steps = stepList(); S.steps = steps; if (S.step >= steps.length) S.step = steps.length - 1;
   let h = "";
-  h += SEC("🔐", "sec_account", `<span class="l" style="display:block;font-size:13.5px;color:#d5ddcb;margin-bottom:6px">${t("nationalityType")}</span>${SEG("nationalityType", OPT.nationalityType)}<div class="grid">${iran ? IN("nationalId", { req: 1, ltr: 1, m: "id" }) : IN("passportNumber", { req: 1, ltr: 1, m: "upper" }) + IN("nationalityCountry", { req: 1 })}</div>
-    <div class="userbox">${t("userIs")} <b id="ub">—</b><small class="hint" style="margin:0">${t("userHint")}</small></div>
-    <div class="grid">${IN("password", { req: 1, type: "password", ltr: 1, ac: "new-password", m: "" })}${IN("password2", { req: 1, type: "password", ltr: 1, ac: "new-password", m: "" })}</div><small class="hint" style="margin:-6px 0 12px">${t("passHint")}</small>${S.dzList.length ? `<div class="grid">${DDC("dz", { req: 1, opts: S.dzList.map((d) => [d.id, d.name || d.id, d.name || d.id]) })}</div>` : ""}`);
-  h += SEC("👤", "sec_personal", `<div class="grid">${IN("firstFa", { req: 1 })}${IN("lastFa", { req: 1 })}${IN("fatherFa", { req: 1 })}${IN("firstEn", { req: 1, ltr: 1 })}${IN("lastEn", { req: 1, ltr: 1 })}${IN("fatherEn", { req: 1, ltr: 1 })}
-    ${DDC("gender", { req: 1, opts: OPT.gender })}${DATE("birthDate", { req: 1 })}${RO("age", "age")}${DDC("bloodType", { req: 1, opts: OPT.blood })}
-    ${IN("phone", { req: 1, type: "tel", ltr: 1, m: "tel", ac: "tel" })}${IN("email", { type: "email", ltr: 1, ac: "email", m: "" })}${IN("heightCm", { req: 1 })}${IN("weightKg", { req: 1 })}${RO("bmi", "bmi")}</div>`);
-  h += SEC("🚨", "sec_emerg", `<div class="grid">${IN("emergencyNameFa", { req: 1 })}${IN("emergencyNameEn", { req: 1, ltr: 1 })}${IN("emergencyPhone", { req: 1, type: "tel", ltr: 1, m: "tel" })}${DDC("emergencyRelation", { req: 1, opts: OPT.rel })}</div>`);
-  h += SEC("🎯", "sec_cat", `<span class="l req" style="display:block;font-size:13.5px;color:#d5ddcb;margin-bottom:6px">${t("skydiverCategory")}</span>${SEG("skydiverCategory", OPT.category)}${c ? "" : `<small class="hint" style="margin:-6px 0 12px">${t("chooseCat")}</small>`}${c === "Student" ? `<div class="grid">${DDC("studentTraining", { req: 1, opts: OPT.training })}</div>` : ""}${c === "Tandem Passenger" ? `<div class="grid">${DDC("tandemPurpose", { req: 1, opts: OPT.tandem })}</div>` : ""}`);
-  if (c && c !== "Tandem Passenger") {
-    let lic = `<div class="grid">${DDC("organization", { label: c === "Skydiver" ? "organization" : "organizationM", opts: OPT.org })}${IN("membershipNumber", { ltr: 1 })}${DATE("membershipExpiry", {})}</div>`;
-    if (c === "Skydiver") {
-      const ext = S.v.extraLicenses.map((e, i) => `<div class="row2"><div class="f" style="margin:0"><span class="l">${t("authority")}</span><button type="button" class="dd-btn" data-ext-dd="${i}"><span class="v">${esc(ol(OPT.org, e.authority))}</span><i class="chev"></i></button></div><label class="f" style="margin:0"><span class="l">${t("number")}</span><input type="text" data-ext="${i}" data-f="number" class="ltr" value="${esc(e.number)}"></label><button type="button" class="btn" data-rm="${i}">${t("remove")}</button></div>`).join("");
-      lic += `<span class="sub-t">${t("licenseType")}</span><div class="grid">${DDC("licenseType", { opts: licenseOpts() })}${IN("licenseNumber", { ltr: 1 })}</div><span class="sub-t">${t("extraLicenses")}</span>${ext}${S.v.extraLicenses.length < 5 ? `<button type="button" class="btn" id="addExt" style="margin:4px 0 14px">${t("addMore")}</button>` : ""}`;
-    }
-    h += SEC("🪪", c === "Skydiver" ? "sec_lic" : "sec_mem", lic);
-  }
-  if (c === "Skydiver") h += SEC("🏅", "sec_qual", `<span class="sub-t">${t("g_coach")}</span>${CHIPS("rating", OPT.gCoach)}<span class="sub-t">${t("g_inst")}</span>${CHIPS("rating", OPT.gInst)}<span class="sub-t">${t("g_exam")}</span>${CHIPS("rating", OPT.gExam)}<span class="sub-t">${t("disciplines")}</span>${CHIPS("disc", OPT.disc)}<small class="hint" style="margin:-6px 0 12px">${t("camHint")} ${t("qualHint")}</small>`);
-  if (c && c !== "Tandem Passenger") {
-    h += SEC("📈", "sec_exp", `<div class="grid">${DATE("lastJumpDate", {})}${IN("totalJumps", {})}${IN("jumpsLast12Months", {})}</div><small class="hint" style="margin:-6px 0 14px">${t("expHint")}</small>
-      ${c === "Skydiver" ? `<div data-vis="ws"><span class="sub-t">${t("wsExp")}</span><div class="grid">${IN("totalWingsuitJumps", {})}${IN("currentWingsuitJumps", {})}</div><small class="hint" style="margin:-6px 0 14px">${t("wsHint")}</small></div>` : ""}`);
-    const own = val("rigOwnership") === "Own";
-    h += SEC("🪂", "sec_gear", `${SEG("rigOwnership", [["Own", t("own"), t("own")], ["Rental", t("rental"), t("rental")]])}
-      ${own ? `<div class="grid">${DDC("rigType", { opts: containerOpts(), group: 1, search: 1, other: 1 })}${DDC("mainModel", { opts: canopyOpts(), group: 1, search: 1, other: 1 })}${DDC("reserveModel", { opts: reserveOpts(), group: 1, search: 1, other: 1 })}${IN("mainSize", { m: "dec", ltr: 1 })}${IN("ownCanopyJumps", {})}${DATE("reserveRepackDate", {})}${RO("due", "repackDue")}</div>`
-      : `<div class="grid">${DDC("rentalLastCanopyModel", { opts: canopyOpts(), group: 1, search: 1, other: 1 })}${IN("rentalLastCanopySize", { m: "dec", ltr: 1 })}${IN("rentalLastCanopyJumps", {})}</div>`}
-      ${RO("wl", "wl")}
-      ${c === "Skydiver" ? `<div class="chips"><label class="chip" id="pilotChip"><input type="checkbox" data-bool="isWingsuitPilot">${t("isWingsuitPilot")}</label></div>
-      <div class="grid" data-vis="ws">${DDC("wingsuitModel", { opts: wingsuitOpts(), group: 1, search: 1, other: 1 })}</div>` : ""}`);
-  }
-  if (c) {
-    if (!["FAA Medical", "Iran CAO Medical", "Medical Certificate"].includes(val("medicalType")) && S.v.medicalExpiry) S.v.medicalExpiry = "";
-    const validMed = ["FAA Medical", "Iran CAO Medical", "Medical Certificate"].includes(val("medicalType"));
-    h += SEC("🩺", "sec_med", `<div class="grid">${DDC("medicalType", { opts: OPT.medical })}${validMed ? DATE("medicalExpiry", {}) : ""}${IN("medicalNotes", {})}</div>`);
-    h += SEC("🛡️", "sec_ins", `<div class="grid">${IN("insuranceProvider", {})}${IN("insurancePolicyNumber", { ltr: 1 })}${DATE("insuranceExpiry", {})}</div>`);
-    const kinds = docKinds();
-    h += SEC("📎", "sec_docs", `<span class="hint" style="margin:0 0 10px;display:block">${t("fileHint")}</span><div class="file-grid">${kinds.map(FILE).join("")}</div>`);
+  if (S.fix) { // corrections: everything on one page, as before
+    for (const [id, title] of steps) if (title && id !== "type") h += `<section class="sec"><h2>${t(title)}</h2>${stepHtml(id)}</section>`;
+    $("send").textContent = t("fixSend"); $("send").style.display = "";
+  } else {
+    const [id, title] = steps[S.step];
+    const n = steps.filter((x) => x[1]).length;
+    h += `<div class="wiz-top"><div class="wiz-count">${t("stepOf").replace("{a}", shown(S.step + 1)).replace("{b}", shown(n))}</div><div class="wiz-bar"><i style="width:${Math.round(((S.step + 1) * 100) / n)}%"></i></div></div>`;
+    h += `<section class="sec wiz-step rv in" data-step="${id}"><h2>${t(title)}</h2>${stepHtml(id)}<small class="hint wiz-skip">${id === "type" || id === "consent" || id === "account" ? "" : t("skipHint")}</small></section>`;
+    h += `<div class="wiz-nav">${S.step > 0 ? `<button type="button" class="btn wiz-back" id="wizBack">${t("back")}</button>` : "<span></span>"}${id !== "account" ? `<button type="button" class="submit wiz-next" id="wizNext"${id === "type" && !cat() ? " disabled" : ""}>${t("next")}</button>` : ""}</div>`;
+    $("send").textContent = t("send"); $("send").style.display = id === "account" ? "" : "none";
   }
   $("fields").innerHTML = h;
+  if (document.getElementById("signPad")) setupSign();
+  if (document.getElementById("consentBox")) setupConsent();
   refreshDyn();
 }
+const RTL = () => L === "fa" || L === "ar";
+/* Checks only the current step; starred fields must be filled, the rest can stay empty. */
+function stepProblems(id) {
+  const P_ = []; S.bad = new Set(); const need = (k) => { if (!String(val(k)).trim()) { P_.push(`${t(k)}: ${t("required")}`); S.bad.add(k); } };
+  const iran = val("nationalityType") === "Iranian", c = cat();
+  const needFile = (k, label) => { if (!S.files[k] && !(S.fix && !S.fix.fixes["file:" + k])) P_.push(`${label}: ${t("required")}`); };
+  if (id === "personal") {
+    need(iran ? "nationalId" : "passportNumber"); if (!iran) need("nationalityCountry");
+    const u = username(); if (u && (iran ? !/^\d{10}$/.test(u) : (u.length < 5 || u.length > 30))) { P_.push(t("idBad")); S.bad.add(iran ? "nationalId" : "passportNumber"); }
+    ["firstFa", "lastFa", "fatherFa", "firstEn", "lastEn", "fatherEn", "gender", "birthDate", "phone", "heightCm", "weightKg"].forEach(need);
+    if (val("email") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(val("email")).trim())) { P_.push(`${t("email")}: ${t("emailBad")}`); S.bad.add("email"); }
+    const hc = num("heightCm"), wk = num("weightKg");
+    if (hc !== null && !(hc >= 50 && hc <= 260)) { P_.push(`${t("heightCm")}: 50 – 260`); S.bad.add("heightCm"); }
+    if (wk !== null && !(wk >= 15 && wk <= 300)) { P_.push(`${t("weightKg")}: 15 – 300`); S.bad.add("weightKg"); }
+    if (docReq("photo")) needFile("photo", t("f_photo"));
+    if (iran && docReq("nationalId")) { needFile("nationalId", `${t("f_nationalId")}`); needFile("nationalIdBack", t("f_nationalIdBack")); }
+    if (!iran && docReq("passport")) needFile("passport", t("f_passport"));
+  }
+  if (id === "emerg") { ["emergencyNameFa", "emergencyNameEn", "emergencyPhone", "emergencyRelation", "bloodType"].forEach(need); if (docReq("bloodTest")) needFile("bloodTest", t("f_bloodTest")); }
+  if (id === "type" && !c) P_.push(`${t("skydiverCategory")}: ${t("required")}`);
+  if (id === "lic") {
+    if (val("licenseType") === "E" && val("organization") !== "APF (Australia)") { P_.push(t("licE")); S.bad.add("licenseType"); }
+    if (docReq("license") && String(val("licenseNumber") || "").trim()) needFile("license", flabel("license"));
+    S.v.extraLicenses.forEach((e, i) => { if (docReq("license") && String(e.number || "").trim()) needFile("license" + (i + 2), flabel("license" + (i + 2))); });
+  }
+  if (id === "student") need("studentTraining");
+  if (id === "hist") { const E = countErrors(); for (const [k, m] of Object.entries(E)) if (/^(totalJumps|jumpsLast12Months)$/.test(k)) { P_.push(`${t(k)}: ${t(m)}`); S.bad.add(k); }
+    if (docReq("logbook") && (c === "Skydiver" || (num("totalJumps") || 0) > 0)) needFile("logbook", t("logbookPage")); }
+  if (id === "gear") { S.v.rigs.forEach((r) => { if (r.own && docReq("dataCard")) needFile(`dataCard:${r.id}`, t("f_dataCard")); if (r.own && docReq("rigPhoto")) needFile(`rigPhoto:${r.id}`, t("f_rigPhoto")); if (r.own && docReq("canopyPhoto")) (r.canopies || []).forEach((cn) => needFile(`canopyPhoto:${cn.id}`, t("f_canopyPhoto"))); });
+    if (S.v.isWingsuitPilot && docReq("wingsuitPhoto")) S.v.wingsuits.forEach((w) => { if (w.own) needFile(`wingsuitPhoto:${w.id}`, t("f_wingsuitPhoto")); });
+    const E = countErrors(); for (const [k, m] of Object.entries(E)) if (/Wingsuit/.test(k)) { P_.push(`${t(k)}: ${t(m)}`); S.bad.add(k); } }
+  if (id === "med" && c !== "Tandem Passenger") { if (docReq("medical")) needFile("medical", t("f_medical")); if (docReq("insurance")) needFile("insurance", t("f_insurance")); }
+  if (id === "consent" && !S.fix && !(S.v.consentOk && S.sign)) P_.push(t("needConsent"));
+  if (id === "account") {
+    const tokFix = !!(S.fix && S.fix.tok);
+    if (!tokFix && (val("password") || "").length < 6) { P_.push(t("passShort")); S.bad.add("password"); }
+    if (!tokFix && val("password") !== val("password2")) { P_.push(t("passDiff")); S.bad.add("password2"); }
+  }
+  for (const kind of Object.keys(S.files)) { const f = S.files[kind]; if (f && (!MIMES.includes(f.type) || f.size > MAXB)) P_.push(`${kind}: ${t("badFile")}`); }
+  return P_;
+}
+function showBad(problems) { document.querySelectorAll(".bad").forEach((e) => e.classList.remove("bad")); S.bad.forEach((k) => document.querySelectorAll(`[data-k="${k}"],[data-dd="${k}"],[data-date="${k}"]`).forEach((e) => e.classList.add("bad"))); setErr(problems.join("\n")); }
+function goStep(d) {
+  closePop(); setErr("");
+  if (d > 0) { const pr = stepProblems(S.steps[S.step][0]); if (pr.length) { showBad(pr); return; } }
+  S.step = Math.max(0, Math.min(S.steps.length - 1, S.step + d));
+  // skip the placeholder steps shown before a type is chosen
+  while (S.steps[S.step] && !S.steps[S.step][1]) S.step += d > 0 ? 1 : -1;
+  render(); window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function setupConsent() {
+  const box = $("consentBox"); const end = $("consentEnd");
+  const done = () => { if (S.v.consentRead) return; S.v.consentRead = true; const ch = $("consentChip"); if (ch) { ch.classList.remove("off"); ch.querySelector("input").disabled = false; } const h = $("consentHint"); if (h) h.textContent = ""; };
+  if ("IntersectionObserver" in window) { const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { done(); io.disconnect(); } }, { root: box, threshold: 1 }); io.observe(end); }
+  box.addEventListener("scroll", () => { if (box.scrollTop + box.clientHeight >= box.scrollHeight - 8) done(); });
+}
+function setupSign() {
+  const c = $("signPad"), g = c.getContext("2d"); let on = false, last = null, drawn = false;
+  g.lineWidth = 3; g.lineCap = "round"; g.strokeStyle = "#0b1712";
+  const bg = () => { g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); };
+  bg(); if (S.sign) { const im = new Image(); im.onload = () => g.drawImage(im, 0, 0); im.src = S.sign; }
+  const pos = (e) => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
+  c.addEventListener("pointerdown", (e) => { on = true; last = pos(e); c.setPointerCapture(e.pointerId); e.preventDefault(); });
+  c.addEventListener("pointermove", (e) => { if (!on) return; const p = pos(e); g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(p[0], p[1]); g.stroke(); last = p; drawn = true; e.preventDefault(); });
+  const up = () => { if (on && drawn) S.sign = c.toDataURL("image/png"); on = false; };
+  c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
+  $("signClear").addEventListener("click", () => { bg(); S.sign = ""; drawn = false; });
+}
+
 function rerender() { const y = window.scrollY; closePop(); render(); window.scrollTo(0, y); }
 
 /* ---------- live values: age, BMI, wing loading, errors ---------- */
@@ -284,7 +452,7 @@ function refreshDyn() {
   if ($("ro-due")) { const r = val("reserveRepackDate"); if (r) { const d = new Date(r + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + 180); const due = d.toISOString().slice(0, 10); const late = due < TODAY; setRO("due", fmtDate(due), late ? "bad" : "ok", late ? t("repackLate") : "", late); } else setRO("due", "—", ""); }
   // wing loading
   if ($("ro-wl")) {
-    const own = val("rigOwnership") === "Own"; const area = Number(toLatin(val(own ? "mainSize" : "rentalLastCanopySize")).trim());
+    const r0 = (S.v.rigs || [])[0] || {}; const own = !!r0.own; const area = Number(toLatin(((r0.canopies || [])[0] || {}).size || "").trim());
     if (!(wk > 0) || !(area > 0)) setRO("wl", "—", "", t("wlNeed"));
     else { const loading = (wk + 11) * 2.20462262185 / area; const total = num("totalJumps"); let lv = "", sub = t(own ? "wlMain" : "wlRent");
       if (total !== null && !Number.isNaN(total)) { const tier = TIERS.find((x) => total <= x[0]) || TIERS[TIERS.length - 1]; const ok = loading <= tier[1] + 0.004 && area >= tier[2]; lv = ok ? "ok" : "bad"; sub += ` · ${shown(tier[3])} ${L === "fa" ? "پرش" : "jumps"}: ${L === "fa" ? "حداکثر" : "max"} ${shown(tier[1].toFixed(2))} lb/ft², ${L === "fa" ? "کنوپی حداقل" : "canopy ≥"} ${shown(tier[2])} ft²`; }
@@ -348,6 +516,10 @@ function openDD(btn, k, ext) {
 function setBtnLabel(sel, text, ph) { const b = document.querySelector(sel); if (!b) return; const v = b.querySelector(".v"); v.textContent = text; v.classList.toggle("ph", !!ph); if (b.dataset.date) v.classList.toggle("dt", !ph); }
 function pickDD(v) {
   const { k, ext, def } = P;
+  if (def && def.rig) { const { field, i, j } = def.rig; const r = field === "ws" ? S.v.wingsuits[i] : S.v.rigs[i];
+    const set = (x) => { if (field === "container") r.container = x; else if (field === "reserve") r.reserve = x; else if (field === "ws") r.model = x; else { r.canopies = r.canopies || []; r.canopies[j] = Object.assign({ id: "c" + Date.now().toString(36), model: "", size: "" }, r.canopies[j], { model: x }); } };
+    if (v === "__other") { S.other[k] = true; set(""); } else { S.other[k] = false; set(v); }
+    closePop(); rerender(); return; }
   if (ext !== undefined) { S.v.extraLicenses[ext].authority = v; closePop(); setBtnLabel(`[data-ext-dd="${ext}"]`, ol(OPT.org, v)); return; }
   const wasOther = !!S.other[k] || (def.other && val(k) && !def.opts.some((x) => x[0] === val(k)));
   if (v === "__other") { S.other[k] = true; S.v[k] = ""; } else { S.other[k] = false; S.v[k] = v; }
@@ -383,7 +555,7 @@ function drawCal() {
   POP.innerHTML = h; placePop();
   if (mode === "ym") { const s = POP.querySelector(".years .sel"); if (s) s.scrollIntoView({ block: "center" }); }
 }
-function setDate(k, iso) { if (iso) S.v[k] = iso; else delete S.v[k]; S.bad.delete(k); if (k === "insuranceExpiry") refreshDocs(); const txt = fmtDate(iso); setBtnLabel(`[data-date="${k}"]`, txt || t("pickDate"), !txt); const b = document.querySelector(`[data-date="${k}"]`); if (b) b.classList.remove("bad"); closePop(); refreshDyn(); }
+function setDate(k, iso) { if (/^rig_repack_/.test(k)) { S.v.rigs[+k.slice(11)].repack = iso || ""; closePop(); rerender(); return; } if (iso) S.v[k] = iso; else delete S.v[k]; S.bad.delete(k); if (k === "insuranceExpiry") refreshDocs(); const txt = fmtDate(iso); setBtnLabel(`[data-date="${k}"]`, txt || t("pickDate"), !txt); const b = document.querySelector(`[data-date="${k}"]`); if (b) b.classList.remove("bad"); closePop(); refreshDyn(); }
 POP.addEventListener("click", (e) => {
   const el = e.target.closest("button"); if (!el || !P) return;
   if (P.kind === "dd" && el.dataset.pick !== undefined) return pickDD(el.dataset.pick);
@@ -420,6 +592,8 @@ function setErr(msg) { const e = $("err"); e.textContent = msg || ""; e.style.di
 const fields = $("fields");
 fields.addEventListener("input", (ev) => {
   const el = ev.target; const k = el.dataset.k;
+  if (el.dataset.rigk === "size") { const v = toLatin(el.value).replace(/[^\d.]/g, ""); const r = S.v.rigs[+el.dataset.ri]; r.canopies = r.canopies || []; r.canopies[+el.dataset.ci] = Object.assign({ id: "c" + Date.now().toString(36), model: "" }, r.canopies[+el.dataset.ci], { size: v }); refreshDyn(); return; }
+  if (el.dataset.rigtxt) { const f = el.dataset.rigtxt, i = +el.dataset.ri, j = el.dataset.ci === "" ? null : +el.dataset.ci; const r = f === "ws" ? S.v.wingsuits[i] : S.v.rigs[i]; if (f === "container") r.container = el.value; else if (f === "reserve") r.reserve = el.value; else if (f === "ws") r.model = el.value; else { r.canopies[j] = Object.assign({}, r.canopies[j], { model: el.value }); } return; }
   if (el.dataset.ext !== undefined) { S.v.extraLicenses[+el.dataset.ext][el.dataset.f] = el.value; return; }
   if (!k) return;
   let v = el.value; const m = el.dataset.m;
@@ -445,11 +619,22 @@ fields.addEventListener("change", (ev) => {
     return;
   }
   if (el.dataset.chip) { const v = el.dataset.v; if (el.dataset.chip === "rating") { if (el.checked) S.v.ratings[v] = true; else delete S.v.ratings[v]; } else { const a = S.v.disciplines; const i = a.indexOf(v); if (el.checked && i < 0) a.push(v); if (!el.checked && i >= 0) a.splice(i, 1); } el.closest(".chip").classList.toggle("on", el.checked); return; }
-  if (el.dataset.bool) { S.v[el.dataset.bool] = el.checked; refreshDyn(); }
+  if (el.dataset.bool) { S.v[el.dataset.bool] = el.checked; const ch = el.closest(".chip"); if (ch) ch.classList.toggle("on", el.checked); if (el.dataset.bool === "isWingsuitPilot") rerender(); else refreshDyn(); }
 });
 fields.addEventListener("click", (ev) => {
   const b = ev.target.closest("button"); if (!b) return;
-  if (b.dataset.seg) { S.v[b.dataset.seg] = b.dataset.v; rerender(); return; }
+  if (b.id === "wizNext") { goStep(1); return; }
+  if (b.id === "wizBack") { goStep(-1); return; }
+  if (b.dataset.seg) {
+    if (b.dataset.seg === "skydiverCategory" && val("skydiverCategory") !== b.dataset.v) { delete S.v.studentTraining; if (b.dataset.v === "Tandem Passenger") S.v.rigs = [{ id: "r1", own: false, container: "", reserve: "", repack: "", canopies: [{ id: "c1", model: "", size: "" }] }]; }
+    S.v[b.dataset.seg] = b.dataset.v; rerender(); return; }
+  if (b.dataset.segx) { const [kind, i] = b.dataset.segx.split(":"); const own = b.dataset.v === "Own"; if (kind === "rig") S.v.rigs[+i].own = own; else S.v.wingsuits[+i].own = own; rerender(); return; }
+  if (b.id === "addRig") { const n = S.v.rigs.length + 1; S.v.rigs.push({ id: "r" + n + Date.now().toString(36).slice(-3), own: true, container: "", reserve: "", repack: "", canopies: [{ id: "c" + Date.now().toString(36), model: "", size: "" }] }); rerender(); return; }
+  if (b.dataset.rmrig !== undefined) { S.v.rigs.splice(+b.dataset.rmrig, 1); rerender(); return; }
+  if (b.dataset.addcan !== undefined) { const r = S.v.rigs[+b.dataset.addcan]; r.canopies = (r.canopies || []).concat([{ id: "c" + Date.now().toString(36), model: "", size: "" }]); rerender(); return; }
+  if (b.dataset.rmcan) { const [i, j] = b.dataset.rmcan.split(":").map(Number); S.v.rigs[i].canopies.splice(j, 1); rerender(); return; }
+  if (b.id === "addWs") { S.v.wingsuits.push({ id: "w" + Date.now().toString(36), own: true, model: "" }); rerender(); return; }
+  if (b.dataset.rmws !== undefined) { S.v.wingsuits.splice(+b.dataset.rmws, 1); rerender(); return; }
   if (b.dataset.dd) { if (P && P.anchor === b) closePop(); else openDD(b, b.dataset.dd); return; }
   if (b.dataset.extDd !== undefined) { if (P && P.anchor === b) closePop(); else openDD(b, "ext", Number(b.dataset.extDd)); return; }
   if (b.dataset.date) { if (P && P.anchor === b) closePop(); else openCal(b, b.dataset.date); return; }
@@ -478,45 +663,29 @@ const hdr = (x) => Object.assign({ apikey: cfg().key, Authorization: "Bearer " +
 // New gear models added to the cloud catalogue (checked every 1 January) join the pick-lists.
 try { fetch(`${cfg().url}/rest/v1/gear_catalog?select=kind,model`, { headers: hdr() }).then((r) => (r.ok ? r.json() : [])).then((rows) => { const map = { container: "container", main: "canopy", reserve: "reserve", wingsuit: "wingsuit" }; (rows || []).forEach((x) => { const k = map[x.kind], l = window.REG_MODELS && REG_MODELS[k]; if (l && x.model && !l.some((m) => m.toLowerCase() === String(x.model).toLowerCase())) { const b = String(x.model).split(" — ")[0].toLowerCase(), fam = (v) => String(v).toLowerCase().replace(/\s*\d+\+?$/, "").trim(), f = fam(x.model); let at = -1, atF = -1; l.forEach((m, i) => { if (m.split(" — ")[0].toLowerCase() === b) { at = i; if (fam(m) === f) atF = i; } }); if (atF >= 0) at = atF; if (at >= 0) l.splice(at + 1, 0, x.model); else l.push(x.model); } }); }).catch(() => {}); } catch (e) { /* lists stay as built in */ }
 function validate() {
-  const P_ = []; S.bad = new Set(); const need = (k) => { if (!String(val(k)).trim()) { P_.push(`${t(k)}: ${t("required")}`); S.bad.add(k); } };
-  const iran = val("nationalityType") === "Iranian", c = cat();
-  need(iran ? "nationalId" : "passportNumber"); if (!iran) need("nationalityCountry");
-  
-  const u = username(); if (u && (iran ? !/^\d{10}$/.test(u) : (u.length < 5 || u.length > 30))) { P_.push(t("idBad")); S.bad.add(iran ? "nationalId" : "passportNumber"); }
-  const tokFix = !!(S.fix && S.fix.tok);
-  if (!tokFix && (val("password") || "").length < 6) { P_.push(t("passShort")); S.bad.add("password"); }
-  if (!tokFix && val("password") !== val("password2")) { P_.push(t("passDiff")); S.bad.add("password2"); }
-  ["firstFa", "lastFa", "fatherFa", "firstEn", "lastEn", "fatherEn", "gender", "bloodType", "birthDate", "phone", "heightCm", "weightKg", "emergencyNameFa", "emergencyNameEn", "emergencyPhone", "emergencyRelation"].forEach(need);
-  if (val("email") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(val("email")).trim())) { P_.push(`${t("email")}: ${t("emailBad")}`); S.bad.add("email"); }
-  if (S.dzList.length && !val("dz")) { P_.push(t("dzNeed")); S.bad.add("dz"); }
-  if (!c) { P_.push(`${t("skydiverCategory")}: ${t("required")}`); } else {
-    if (c === "Student") need("studentTraining"); if (c === "Tandem Passenger") need("tandemPurpose");
-    if (c === "Skydiver" && val("licenseType") === "E" && val("organization") !== "APF (Australia)") { P_.push(t("licE")); S.bad.add("licenseType"); }
-  }
-  const hc = num("heightCm"), wk = num("weightKg");
-  if (hc !== null && !(hc >= 50 && hc <= 260)) { P_.push(`${t("heightCm")}: 50 – 260`); S.bad.add("heightCm"); }
-  if (wk !== null && !(wk >= 15 && wk <= 300)) { P_.push(`${t("weightKg")}: 15 – 300`); S.bad.add("weightKg"); }
-  if (c && c !== "Tandem Passenger") { const E = countErrors(); for (const [k, m] of Object.entries(E)) { P_.push(`${t(k)}: ${t(m)}`); S.bad.add(k); } }
-  { const kinds = docKinds(), total = num("totalJumps"), sky = c === "Skydiver";
-    const must = ["photo"].concat(iran ? ["nationalId", "nationalIdBack"] : ["passport"]);
-    if (sky && String(val("licenseNumber") || "").trim()) must.push("license");
-    if (sky) S.v.extraLicenses.forEach((e, i) => { if (String(e.number || "").trim()) must.push("license" + (i + 2)); });
-    if (c && c !== "Tandem Passenger" && (sky || (total !== null && total > 0))) must.push("logbook");
-    for (const k of must) if (kinds.includes(k) && !S.files[k] && (!S.fix || S.fix.fixes["file:" + k] !== undefined)) P_.push(`${flabel(k)}: ${t("required")}`); }
-  for (const kind of Object.keys(S.files).filter((k) => docKinds().includes(k))) { const f = S.files[kind]; if (!MIMES.includes(f.type) || f.size > MAXB) P_.push(`${flabel(kind)}: ${t("badFile")}`); }
-  return P_;
+  if (S.fix) { const all = []; for (const [id] of S.steps) all.push(...stepProblems(id)); return all; }
+  for (let i = 0; i < S.steps.length; i++) { const [id, title] = S.steps[i]; if (!title) continue; const pr = stepProblems(id); if (pr.length) { if (i !== S.step) { S.step = i; render(); } return pr; } }
+  return [];
 }
 function buildData() {
   const c = cat(), d = {}; const SIZEKEYS = /^(phone|emergencyPhone|nationalId|passportNumber|mainSize|rentalLastCanopySize)$/;
   const put = (k) => { let v = S.v[k]; if (v === "" || v == null) return; if (typeof v === "string") { v = SIZEKEYS.test(k) ? toLatin(v).trim() : v.trim(); if (v === "") return; if (NUMERIC.has(k) && !SIZEKEYS.test(k)) v = Number(toLatin(v)); } d[k] = v; };
   ["nationalityType", "firstFa", "lastFa", "fatherFa", "firstEn", "lastEn", "fatherEn", "gender", "birthDate", "bloodType", "phone", "email", "heightCm", "weightKg", "emergencyNameFa", "emergencyNameEn", "emergencyPhone", "emergencyRelation", "skydiverCategory", "medicalType", "medicalExpiry", "medicalNotes", "insuranceProvider", "insurancePolicyNumber", "insuranceExpiry"].forEach(put);
   if (val("nationalityType") === "Iranian") put("nationalId"); else { put("passportNumber"); put("nationalityCountry"); }
-  if (c === "Student") put("studentTraining"); if (c === "Tandem Passenger") put("tandemPurpose");
+  if (c === "Student") { put("studentTraining"); put("instructorName"); } if (c === "Tandem Passenger") d.tandemPurpose = "Tandem Fun Jumper";
   if (c !== "Tandem Passenger") {
-    ["organization", "membershipNumber", "membershipExpiry", "lastJumpDate", "totalJumps", "jumpsLast12Months", "rigOwnership"].forEach(put);
-    if (val("rigOwnership") === "Own") ["rigType", "mainModel", "reserveModel", "mainSize", "ownCanopyJumps", "reserveRepackDate"].forEach(put); else ["rentalLastCanopyModel", "rentalLastCanopySize", "rentalLastCanopyJumps"].forEach(put);
-    if (c === "Skydiver") { d.isWingsuitPilot = !!S.v.isWingsuitPilot; if (d.isWingsuitPilot) ["wingsuitModel", "totalWingsuitJumps", "currentWingsuitJumps"].forEach(put); }
+    if (c === "Skydiver" || val("hasMember") === "yes") ["organization", "membershipNumber", "membershipExpiry"].forEach(put);
+    ["lastJumpDate", "totalJumps", "jumpsLast12Months"].forEach(put);
+    // Every rig (own or rental) with its canopies; the first one also fills the single-rig fields the desktop shows.
+    const rigs = (S.v.rigs || []).map((r) => ({ id: r.id, own: !!r.own, container: r.own ? (r.container || "") : "", reserve: r.own ? (r.reserve || "") : "", repack: r.own ? (r.repack || "") : "",
+      canopies: (r.canopies || []).filter((x) => x && (x.model || x.size)).map((x) => ({ id: x.id, model: x.model || "", size: toLatin(String(x.size || "")).trim() })) }));
+    d.rigs = rigs; const r0 = rigs[0];
+    if (r0) { d.rigOwnership = r0.own ? "Own" : "Rental"; const c0 = r0.canopies[0] || { model: "", size: "" };
+      if (r0.own) { d.rigType = r0.container; d.reserveModel = r0.reserve; d.reserveRepackDate = r0.repack; d.mainModel = c0.model; d.mainSize = c0.size; } else { d.rentalLastCanopyModel = c0.model; d.rentalLastCanopySize = c0.size; } }
+    if (c === "Skydiver") { d.isWingsuitPilot = !!S.v.isWingsuitPilot; if (d.isWingsuitPilot) { d.wingsuits = (S.v.wingsuits || []).filter((w) => w.model || !w.own).map((w) => ({ id: w.id, own: !!w.own, model: w.model || "" })); d.wingsuitModel = (d.wingsuits[0] || {}).model || ""; ["totalWingsuitJumps", "currentWingsuitJumps"].forEach(put); } }
   }
+  try { const ref = new URLSearchParams(location.search).get("ref"); if (ref) d.ref = ref.slice(0, 20); } catch (e) { /* ignore */ }
+  if (S.v.consentOk) d.consent = { at: new Date().toISOString(), version: (S.consent || window.CONSENT_DEFAULT || {}).version || "", name: `${val("firstFa") || val("firstEn")} ${val("lastFa") || val("lastEn")}`.trim(), lang: L };
   if (c === "Skydiver") {
     ["licenseType", "licenseNumber"].forEach(put); d.disciplines = S.v.disciplines.slice(); d.ratings = Object.assign({}, S.v.ratings);
     d.extraLicenses = S.v.extraLicenses.filter((e) => e.number.trim()).map((e) => ({ authority: e.authority, number: e.number.trim() }));
@@ -530,15 +699,16 @@ $("form").addEventListener("submit", async (ev) => {
   ev.preventDefault(); setErr("");
   const hp = ev.target.elements.website; if (hp && hp.value) return; // bot trap
   const problems = validate();
-  if (problems.length) { document.querySelectorAll(".bad").forEach((e) => e.classList.remove("bad")); S.bad.forEach((k) => document.querySelectorAll(`[data-k="${k}"],[data-dd="${k}"],[data-date="${k}"]`).forEach((e) => e.classList.add("bad"))); setErr(problems.join("\n")); return; }
+  if (problems.length) { showBad(problems); return; }
   const btn = $("send"); btn.disabled = true; btn.textContent = t("sending");
   try {
     const data = buildData(); if (!S.id) S.id = newId();
     for (const k of Object.keys(S.files)) S.files[k] = await shrinkFile(S.files[k]);
     if (S.fix) { const up = Object.entries(S.files).filter(([k]) => docKinds().includes(k)).map(([kind, f]) => ({ kind, path: `${S.id}/r${Date.now()}-${kind}-${safeName(f.name)}`, mime: f.type, name: f.name, size: f.size })); const keep = S.fix.files.filter((m) => !up.some((u) => u.kind === m.kind)); const r = S.fix.tok ? await fetch(`${cfg().url}/rest/v1/rpc/reg_resubmit_tok`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify({ p_token: S.fix.tok, p_data: data, p_files: keep.concat(up) }) }) : await fetch(`${cfg().url}/rest/v1/rpc/reg_resubmit`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify({ p_user: S.fix.user, p_pass: S.fix.pass, p_data: data, p_files: keep.concat(up) }) }); if (!r.ok) throw new Error("resubmit"); const failed2 = (await Promise.all(up.map((m) => fetch(`${cfg().url}/storage/v1/object/registration-docs/${m.path}`, { method: "POST", headers: hdr({ "Content-Type": m.mime, "x-upsert": "false" }), body: S.files[m.kind] }).then((rr) => (rr.ok ? 0 : 1), () => 1)))).reduce((a, b) => a + b, 0); if (failed2) { setErr(t("failFiles")); btn.disabled = false; btn.textContent = t("fixSend"); return; } $("form").style.display = "none"; $("intro").style.display = "none"; const d2 = $("done"); d2.style.display = "block"; document.body.classList.add("isdone"); d2.innerHTML = `<div class="done-ok" aria-hidden="true"><svg viewBox="0 0 96 96" width="76" height="76"><circle cx="48" cy="48" r="44" fill="#2a7a56" stroke="#44c592" stroke-width="4"/><path d="M28 50 L42 64 L69 34" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>${t("doneTitle")}</h2><p>${t("doneText")}</p><div class="ref">${String(S.id || "").slice(0, 8).toUpperCase()}</div>${S.fix.tok ? `<a class="submit" style="display:block;text-align:center;text-decoration:none;margin-top:14px" href="./">${t("fixBack")}</a>` : ""}`; if (S.fix.tok) try { sessionStorage.removeItem("manifest.fixtok"); } catch (x) { /* ignore */ } window.scrollTo({ top: 0, behavior: "smooth" }); return; }
-    const metas = Object.entries(S.files).filter(([k]) => docKinds().includes(k)).map(([kind, f]) => ({ kind, path: `${S.id}/${kind}-${safeName(f.name)}`, mime: f.type, name: f.name, size: f.size }));
+    if (S.sign && !S.files.signature) { const b = await (await fetch(S.sign)).blob(); S.files.signature = new File([b], "signature.png", { type: "image/png" }); }
+    const metas = Object.entries(S.files).filter(([k]) => docKinds().includes(k)).map(([kind, f]) => ({ kind, path: `${S.id}/${kind.replace(/[^A-Za-z0-9_-]/g, "_")}-${safeName(f.name)}`, mime: f.type, name: f.name, size: f.size }));
     if (!S.saved) {
-      const r = await fetch(`${cfg().url}/rest/v1/rpc/submit_registration`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify({ p_id: S.id, p_lang: L, p_data: data, p_files: metas, p_password: val("password"), p_dz: val("dz") || S.dz || null }) });
+      const r = await fetch(`${cfg().url}/rest/v1/rpc/submit_registration`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify({ p_id: S.id, p_lang: L, p_data: data, p_files: metas, p_password: val("password"), p_dz: null }) });
       if (!r.ok) { let m = ""; try { m = (await r.json()).message || ""; } catch (e) { /* ignore */ } if (/bad_dz|busy/.test(m)) { setErr(t(/bad_dz/.test(m) ? "badDz" : "busy")); btn.disabled = false; btn.textContent = t("send"); return; } if (/duplicate_username/.test(m)) { S.id = null; setErr(t("dup")); btn.disabled = false; btn.textContent = t("send"); return; } throw new Error("save " + r.status + " " + m); }
       S.saved = true;
     }
@@ -596,7 +766,8 @@ function fixMarks() {
 }
 { const _d = refreshDocs; refreshDocs = function () { _d(); fixMarks(); }; }
 { const _r = render; render = function () { _r(); fixMarks(); }; }
-fetch(`${cfg().url}/rest/v1/rpc/reg_dropzones`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: "{}" }).then((r) => r.json()).then((l) => { if (Array.isArray(l)) { S.dzList = l; if (l.length === 1 && !S.v.dz) S.v.dz = l[0].id; if (!FIX) render(); } }).catch(() => {});
+// Which documents are required (set by the drop zones) and the consent text (set by the developer).
+fetch(`${cfg().url}/rest/v1/rpc/portal_config`, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: "{}" }).then((r) => (r.ok ? r.json() : {})).then((j) => { if (j && j.docs) S.docReq = j.docs; if (j && j.consent && j.consent.fa) S.consent = j.consent; rerender(); }).catch(() => {});
 if (FIX) {
   $("form").style.display = "none";
   const box = document.createElement("div"); box.className = "note-card"; box.id = "fixbox";

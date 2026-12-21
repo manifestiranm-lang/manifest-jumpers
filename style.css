@@ -272,3 +272,38 @@ body.isdone .done .submit { margin-top: 10px; }
 /* Feels like an app (registration page too) */
 html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 input, textarea, select { -webkit-user-select: text; user-select: text; }
+
+/* ---------- step-by-step registration ---------- */
+.wiz-top { display: grid; gap: 8px; margin: 0 0 14px; }
+.wiz-count { font-size: 14px; font-weight: 700; color: #f4d6b0; }
+.wiz-bar { height: 8px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
+.wiz-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--orange), #f5b86a); transition: width .4s ease; }
+.wiz-step { animation: wizIn .35s ease; }
+@keyframes wizIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.wiz-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 4px 0 10px; }
+.wiz-nav .btn, .wiz-nav .submit { width: 100%; height: 50px; margin: 0; font-size: 16px; display: grid; place-items: center; }
+.wiz-skip { display: block; margin-top: 8px; }
+.typecards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+@media (max-width: 640px) { .typecards { grid-template-columns: 1fr; } }
+.tcard { display: grid; justify-items: center; gap: 6px; padding: 22px 12px; border-radius: 18px; border: 2px solid var(--line); background: var(--panel2); color: var(--text); transition: opacity .45s ease, transform .45s ease, border-color .3s, box-shadow .3s; }
+.tcard .tic { width: 72px; height: 72px; display: grid; place-items: center; border-radius: 22px; background: color-mix(in srgb, var(--c, var(--orange)) 16%, transparent); color: var(--orange); }
+.tcard .tic svg { width: 46px; height: 46px; }
+.tcard b { font-size: 18px; } .tcard small { color: var(--muted); font-size: 13px; }
+.tcard.on { border-color: var(--orange); box-shadow: 0 0 0 4px rgba(242,140,40,.18); transform: scale(1.02); }
+.typecards.picked .tcard:not(.on) { opacity: .28; transform: scale(.94); }
+.idpair { grid-column: 1 / -1; }
+.idbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 560px) { .idbtns { grid-template-columns: 1fr; } }
+.file-row .req::after { content: " *"; color: var(--coral); }
+.rigbox { border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin: 0 0 12px; background: rgba(255,255,255,.02); }
+.rig-h { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.rig-h b { font-size: 15px; color: var(--c); }
+.seg.sm button { padding: 6px 14px; font-size: 13px; }
+.btn.sm { padding: 6px 12px; font-size: 13px; }
+.grid.can { align-items: end; }
+.consent { max-height: 48vh; overflow-y: auto; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: #0d1611; line-height: 1.8; font-size: 14.5px; }
+.consent h3 { margin: 10px 0 4px; font-size: 15px; color: #f4d6b0; }
+.consent p { margin: 0 0 8px; color: #e3e8da; text-align: justify; }
+.chip.off { opacity: .45; pointer-events: none; }
+.signpad { width: 100%; max-width: 600px; height: 180px; display: block; border-radius: 12px; border: 2px dashed #4b6253; background: #fff; touch-action: none; cursor: crosshair; margin: 4px 0 6px; }
+.wiz-nav:not(:has(.wiz-back)) { grid-template-columns: 1fr; }

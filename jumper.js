@@ -101,10 +101,10 @@
     s_lang: ["زبان", "Language"], s_notif: ["اعلان‌ها", "Notifications"], s_bg: ["تصاویر پس‌زمینه", "Background images"], s_on: ["روشن", "On"], s_off: ["خاموش", "Off"],
     s_acct: ["حساب کاربری", "Account"], s_app: ["دربارهٔ برنامه", "About the app"], s_ver: ["نسخهٔ وب‌اپ", "Web app version"], s_install: ["برای نصب: در مرورگر گزینهٔ «افزودن به صفحهٔ اصلی» را بزنید.", "To install: use “Add to Home screen” in your browser."], s_user: ["نام کاربری", "Username"],
     log_stats: ["آمار لاگ‌بوک", "Logbook statistics"], ls_base: ["پرش‌های قبل از ثبت در Manifest", "Before Manifest"], ls_rec: ["ثبت‌شده در Manifest", "Recorded in Manifest"], ls_jumps: ["پرش", "jumps"], ls_total: ["کل پرش‌ها", "Total jumps"], ls_year: ["پرش‌های امسال", "This year"], ls_last: ["آخرین پرش", "Last jump"], ls_max: ["بیشترین ارتفاع", "Max altitude"], ls_types: ["بر اساس نوع پرش", "By jump type"], ls_ago: ["{d} روز پیش", "{d} days ago"],
-    cur_h: ["جاماندگی (کتاب SIM بخش ۴-۲)", "Currency (SIM 4-2)"], cur_ok: ["جاری هستید؛ {d} روز از مهلت {l} روزه مانده", "Current: {d} of {l} days left"], cur_soon: ["فقط {d} روز از مهلت {l} روزه مانده؛ برای جاری ماندن زودتر بپرید", "Only {d} of {l} days left; jump soon to stay current"],
+    cur_h: ["ریکارنسی (کتاب SIM بخش ۴-۲)", "Currency (SIM 4-2)"], cur_ok: ["جاری هستید؛ {d} روز از مهلت {l} روزه مانده", "Current: {d} of {l} days left"], cur_soon: ["فقط {d} روز از مهلت {l} روزه مانده؛ برای جاری ماندن زودتر بپرید", "Only {d} of {l} days left; jump soon to stay current"],
     cur_due: ["{d} روز از آخرین پرش گذشته (مهلت {l} روز). طبق کتاب SIM پیش از پرش بعدی، دست‌کم یک پرش زیر نظر اینستراکتور یا دارنده‌ی رتبه‌ی آموزشی لازم است.", "{d} days since your last jump (limit {l}). SIM 4-2: your next jump must be under the supervision of an instructor or instructional rating holder."],
     cur_long: ["بیش از یک سال از آخرین پرش گذشته. طبق کتاب SIM بازآموزی کامل لازم است؛ پیش از آمدن با منیفست هماهنگ کنید.", "Over a year since your last jump. SIM 4-2 calls for thorough refresher training; contact the manifest before you come."],
-    cur_unk: ["تاریخ آخرین پرش ثبت نشده", "No last jump date on record"], cur_lv: ["قانون {x}", "{x} rule"], cur_st: ["دانشجو (۳۰ روز)", "student (30 days)"], n_cur: ["مهلت جاماندگی شما گذشته؛ پرش بعدی باید زیر نظر مربی باشد", "Your currency has lapsed; your next jump must be supervised"],
+    cur_unk: ["تاریخ آخرین پرش ثبت نشده", "No last jump date on record"], cur_lv: ["قانون {x}", "{x} rule"], cur_st: ["دانشجو (۳۰ روز)", "student (30 days)"], n_cur: ["مهلت ریکارنسی شما گذشته؛ پرش بعدی باید ریکارنسی جامپ زیر نظر مربی باشد", "Your currency has lapsed; your next jump must be supervised"],
     rd_h: ["وضعیت مدارک", "Readiness"], rd_left: ["{d} روز مانده", "{d} days left"], rd_exp: ["منقضی شده", "Expired"], rd_none: ["ثبت نشده", "Not set"], rd_rep: ["ریپک رزرو (موعد بعدی)", "Reserve repack (next due)"],
     pickDate: ["انتخاب تاریخ", "Pick a date"], cal_clear: ["پاک کردن", "Clear"], p_jt: ["نوع", "Type"], dp_d: ["روز", "Day"], dp_m: ["ماه", "Month"], dp_y: ["سال", "Year"], close: ["بستن", "Close"]
   });
@@ -423,11 +423,11 @@
   function dzBar() { return S.dzSel ? '<div class="dzbar"><span>📍</span><b>' + esc(S.dzSel) + "</b></div>" : ""; }
   function viewDzPick() {
     var l = (S.dz && S.dz.list) || [], any = false, h = '<div class="h2">' + tx("dz_h") + '</div><p class="muted small" style="margin:-4px 4px 12px">' + tx("dz_hint") + '</p><div class="dzlist">';
-    l.forEach(function (x) { var ok = dzOk(x.id); if (ok) any = true; h += '<button type="button" class="dzopt' + (ok ? "" : " off") + (x.id === S.dz.mine ? " mine" : "") + '" data-dzpick="' + esc(x.id) + '"><span class="dzdot"></span><b>' + esc(x.name) + "</b><small>" + tx(ok ? "dz_live" : "dz_off") + "</small></button>"; });
+    l.forEach(function (x) { var ok = dzOk(x.id) && x.active !== false; if (ok) any = true; h += '<button type="button" class="dzopt' + (ok ? "" : " off") + (x.id === S.dz.mine ? " mine" : "") + '" data-dzpick="' + esc(x.id) + '"><span class="dzdot"></span><b>' + esc(x.name) + "</b><small>" + tx(ok ? "dz_live" : "dz_off") + "</small></button>"; });
     if (!l.length) h += '<p class="muted small">' + tx("dz_none") + "</p>";
     return h + "</div>";
   }
-  (function () { var N = { dz_h: ["الان در کدام دراپ‌زون هستید؟", "Which drop zone are you at right now?"], dz_hint: ["یکی را انتخاب کنید؛ فقط لودهای همان دراپ‌زون را می‌بینید. بعداً از تنظیمات می‌توانید عوضش کنید.", "Pick one. You will only see that drop zone's loads. You can change it later in Settings."],
+  (function () { var N = { dz_h: ["الان در کدام دراپ‌زون هستید؟", "Which drop zone are you at right now?"], dz_hint: ["برای دیدن لودها، دراپ‌زونی را که در آن هستید انتخاب کنید تا چک‌این شوید. چراغ سبز یعنی دراپ‌زون الان کار می‌کند.", "To see the loads, choose the drop zone you are at; you are checked in there. A green light means it is working now."],
       dz_live: ["فعال", "Live"], dz_off: ["منیفست بسته است", "Manifest closed"], dz_none: ["الان هیچ دراپ‌زونی فعال نیست. وقتی منیفست یک دراپ‌زون باز شود اینجا ظاهر می‌شود.", "No drop zone is open right now. It will show up here when a drop zone's manifest opens."],
       dz_word: ["دراپ‌زون", "Drop zone"], dz_cur: ["دراپ‌زون فعلی", "Current drop zone"], dz_leave: ["تغییر", "Change"], dz_leave_h: ["دراپ‌زون", "Drop zone"] }; for (var k in N) if (!TX[k]) TX[k] = N[k]; })();
   document.addEventListener("change", function (ev) { var t0 = ev.target; if (t0 && t0.dataset && t0.dataset.pk) { var v0 = t0.value; if (!v0) return; if (S.peer === "pick") { openChat(v0); return; } var st0 = S.gadd || S.gnew; if (st0) { st0.sel[v0] = 1; t0.value = ""; var pl0 = document.getElementById("plist"); if (pl0) pl0.innerHTML = gpickList(); var cb0 = document.getElementById("gcbtn"); if (cb0) cb0.textContent = (S.gadd ? tx("g_add") : tx("g_create")) + " (" + D(gSelCount()) + ")"; } return; } var t = ev.target; if (!t || !t.dataset || !t.dataset.sel || !S.sf) return; S.sf[t.dataset.sel] = t.value; S.sf.dirty = true;
@@ -437,7 +437,9 @@
     var t = ev.target.closest && ev.target.closest("[data-dzpick],[data-dzleave]"); if (!t) return;
     if (t.dataset.dzpick) {
       var nd = t.dataset.dzpick, was = S.self && S.self.ci;
-      S.dzSel = nd; lsSet(LSK.dz, S.dzSel); S.tab = "loads"; S.anim = true;
+      S.dzSel = nd; lsSet(LSK.dz, S.dzSel); S.tab = "loads"; S.anim = true; S.dzc = null; S.dzm = []; S.dzmFor = "";
+      // Choosing a drop zone checks you in there (skydivers); then its loads and its three chats open.
+      if (!was) authed("jumper_checkin_do", { p_dz: nd }).then(refreshSelf).then(dzcLoad).then(function () { S.noscroll = true; render(); }).catch(function () { dzcLoad().then(render); });
       // Checked in somewhere else today: leave that drop zone and check in here.
       if (was && was !== nd) authed("jumper_checkin_move", { p_dz: nd }).then(refreshSelf).then(function () { S.noscroll = true; render(); }).catch(function (e) { toast(smMsg(e.code)); });
       refreshLoads().then(render); render(); return;
@@ -446,7 +448,7 @@
   });
   function role() { return ext().skydiverCategory || ""; }
   function isTandem() { return role() === "Tandem Passenger"; }
-  function refreshAll() { return Promise.all([refreshDz(), refreshMe(), refreshLoads(), refreshMsgs(), refreshDm(), refreshPeers(), refreshGroups()]).then(function () { render(); }); }
+  function refreshAll() { return Promise.all([refreshDz(), refreshMe(), refreshLoads(), refreshMsgs(), refreshDm(), refreshPeers(), refreshGroups(), tkLoad()]).then(dzcLoad).then(function () { render(); }); }
   var pinging = false;
   function ping() {
     if (document.hidden || !S.sess || pinging) return; pinging = true; setTimeout(function () { pinging = false; }, 4000);
@@ -463,6 +465,8 @@
     pushSync(); presBeat(); presRefresh();
     timers.push(setInterval(presBeat, 30000)); timers.push(setInterval(presRefresh, 12000));
     timers.push(setInterval(ping, 1000));
+    timers.push(setInterval(function () { if (!document.hidden && S.sess && S.dzSel) { var n0 = S.dzm.length, l0 = n0 ? S.dzm[n0 - 1].id : 0; dzcLoad().then(function () { var n1 = S.dzm.length; if (n1 !== n0 || (n1 && S.dzm[n1 - 1].id !== l0)) { if (S.dzc) S.stick = true; softRender(); updateBadges(); } }); } }, 5000));
+    timers.push(setInterval(function () { if (!document.hidden && S.sess) tkLoad().then(softRender); }, 60000));
     timers.push(setInterval(function () { if (!document.hidden && S.sess) { var had = S.dzSel; refreshDz().then(function () { if (!S.dzSel || (had && !S.dzSel)) render(); }); } }, 20000));
     timers.push(setInterval(function () { if (!document.hidden && S.sess) refreshMe().then(function (ch) { if (ch) softRender(); }); }, 1000));
     timers.push(setInterval(function () { if (!document.hidden && S.sess) refreshSelf(); }, 2000));
@@ -572,7 +576,7 @@
     return h;
   }
 
-  function smMsg(code) { var k = "sm_e_" + String(code || "").replace(/^.*?(self_off|not_skydiver|slow_down|closed|full|net|need_checkin|busy_member|busy|bad_member|checked_elsewhere|bad_opts|too_many|no_rating).*$/, "$1"); return TX[k] ? tx(k) : tx("sm_e_x"); }
+  function smMsg(code) { var k = "sm_e_" + String(code || "").replace(/^.*?(self_off|not_skydiver|slow_down|closed|full|net|need_checkin|busy_member|busy|bad_member|checked_elsewhere|bad_opts|too_many|no_rating|no_ticket|member_limited|limited).*$/, "$1"); return TX[k] ? tx(k) : tx("sm_e_x"); }
   function whyMsg(w) { w = String(w || ""); if (w === "off") return tx("sm_e_self_off"); if (/^(not_skydiver|closed|full|busy)$/.test(w)) return tx("sm_e_" + w); if (w === "no_load") return tx("sm_e_closed"); if (w === "not_on_load") return tx("sm_e_x"); return tx("sm_e_x") + (w ? " (" + esc(w.slice(0, 90)) + ")" : ""); }
   function selfSeenCheck(d) {
     var r = (d && d.req) || [], first = !S.selfSeen; S.selfSeen = S.selfSeen || {};
@@ -825,7 +829,7 @@
     h += '<p class="muted small" style="margin:-2px 4px 12px">' + tx(typeof Notification !== "undefined" && Notification.permission === "denied" ? "push_blocked" : ios ? "push_ios" : "push_hint") + "</p>";
     h += '<div class="setgrid"><div class="card mini"><small>' + tx("s_user") + '</small><b class="ltr">' + esc(D(S.sess.username)) + '</b><button class="btn sm" data-act="gopw">' + tx("f_pw") + '</button></div>';
     h += '<div class="card mini"><small>' + tx("s_ver") + '</small><b class="ltr">' + fmtV(APPV) + '</b><span class="muted small">' + tx("s_install") + "</span></div></div>";
-    return h + '<button class="btn wide danger" data-act="logout">' + ic("logout") + " " + tx("logout") + "</button>";
+    return h + inviteCard() + '<button class="btn wide danger" data-act="logout">' + ic("logout") + " " + tx("logout") + "</button>";
   }
   (function () { var N = { on_l: ["آنلاین", "Online"], off_l: ["آفلاین", "Offline"] }; for (var k in N) if (!TX[k]) TX[k] = N[k]; })();
   /* ---------- push texts ---------- */
@@ -916,7 +920,7 @@
   function threadHtml() {
     var h = "", last = "";
     var cm = curMsgs(), mx = S.popAfter; cm.forEach(function (m) { var k = dayKey(m.at); if (k !== last) { last = k; h += '<div class="dsep"><span>' + dayLabel(k) + "</span></div>"; } h += bubble(m, m.id > S.popAfter); if (m.id > mx) mx = m.id; }); S.popAfter = mx;
-    S.pend.forEach(function (p) { h += '<div class="msg mine pend"><span class="mtxt">⏳ ' + esc(p.label) + "</span></div>"; });
+    S.pend.forEach(function (p) { h += '<div class="msg mine pend"><span class="mtxt">' + esc(p.label) + "</span></div>"; });
     return h || '<div class="empty">' + tx(isDm() || isGrp() ? "dm_hello" : "msg_none") + "</div>";
   }
   function voxRefresh() { Object.keys(AUD).forEach(function (k) { voxUpdate(+k); }); }
@@ -976,7 +980,7 @@
     return h || '<div class="empty">' + tx("no_match") + "</div>";
   }
   function listRows() {
-    var lm = lastOf(S.msgs), nS = unreadStaff(), h = "";
+    var lm = lastOf(S.msgs), nS = unreadStaff(), h = dzcRows();
     h += '<button type="button" class="crow pin" data-act="openchat" data-p="staff"><span class="av logo"><img src="logo.png" alt=""></span><span class="grow"><b>' + tx("chat_title") + '</b><small>' + esc(prevTxt(lm) || tx("chat_sub")) + '</small></span>' + (nS ? '<span class="cbadge">' + D(nS) + "</span>" : "") + "</button>";
     var items = convList();
     items.forEach(function (it) {
@@ -1479,7 +1483,7 @@
     if (!S.me.found) return '<div class="empty">' + tx("me_nf") + "</div>";
     if (S.view) { var fb = folderBody(S.view); if (!S.edit || S.edit.folder !== S.view) BAR = '<button class="btn" data-act="back">' + (L === "fa" ? "→ " : "← ") + tx("back") + "</button>" + (EDIT[S.view] ? '<button class="btn pri grow" data-act="edit" data-f="' + S.view + '">✏️ ' + tx("edit") + "</button>" : ""); return '<div class="backrow"><b class="ftitle">' + tx(S.view) + "</b></div>" + fb; }
     var h = '<div class="card row prow">' + (S.photo ? '<img class="avatar" src="' + esc(S.photo) + '" alt="">' : '<div class="avatar ph">' + ic("user") + "</div>") + '<div class="grow"><div class="ld-title">' + esc(personName()) + '</div><div class="muted ltr">' + esc((prof().code || "")) + " " + esc(D(S.sess.username)) + "</div></div></div>";
-    h += statusCard();
+    h += statusCard() + ticketsCard();
     h += '<div class="folders">' + FOLDERS.map(function (f) { return '<button class="folder" style="--c:' + f[2] + '" data-folder="' + f[0] + '"><span class="fi">' + ic(f[1]) + "</span><b>" + tx(f[0]) + "</b></button>"; }).join("") + "</div>";
     return h;
   }
@@ -1538,10 +1542,11 @@
     items.forEach(function (it) { var dl = it[1] ? daysUntil(it[1]) : null, cls = dl === null ? "na" : dl < 0 ? "bad" : dl <= 30 ? "warn" : "ok", txt = dl === null ? tx("rd_none") : dl < 0 ? tx("rd_exp") : fmt(tx("rd_left"), { d: dl }); h += '<div class="rd ' + cls + '"><i></i><span class="grow"><b>' + tx(it[0]) + '</b><small>' + (it[1] ? dateTxt(it[1]) : "") + "</small></span><em>" + txt + "</em></div>"; });
     return h + "</div>";
   }
-  function modalHtml() { return calModal() + bellModal() + loadModal() + sosModal() + chatModals() + (S.img ? '<div class="imgview" data-act="closeimg"><img src="' + esc(S.img) + '" alt=""><a class="imgopen" href="' + esc(S.img) + '" target="_blank" rel="noopener">⬇</a></div>' : ""); }
+  function modalHtml() { return tkModal() + limModal() + luModal() + calModal() + bellModal() + loadModal() + sosModal() + chatModals() + (S.img ? '<div class="imgview" data-act="closeimg"><img src="' + esc(S.img) + '" alt=""><a class="imgopen" href="' + esc(S.img) + '" target="_blank" rel="noopener">⬇</a></div>' : ""); }
 
   function refreshLog() { return authed("jumper_logbook").then(function (d) { var n = JSON.stringify(d || []); if (n !== S.logSig) { S.logSig = n; S.log = d || []; return true; } return false; }).catch(function () { return false; }); }
   function handleAct(a, t, ev) {
+    if (extAct(a, t, ev)) return true;
     if (chatAct(a, t, ev)) return true;
     if (a === "cal") { openCal(t.dataset.k); return true; }
     if (a === "calclose") { if (ev.target === t) { S.cal = null; render(); } return true; }
@@ -1674,10 +1679,162 @@
   var BAR = "";
   var GMS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function topDate() { var n = new Date(), y = n.getFullYear(), m = n.getMonth() + 1, d = n.getDate(); if (L === "fa") { var j = g2j(y, m, d); return D(j[2]) + " " + JM[j[1] - 1] + " " + D(j[0]); } return d + " " + GMS[m - 1] + " " + y; }
-  var APPV = "81"; function fmtV(n) { n = parseInt(n, 10) || 1; var p = n - 1, mt = Math.floor(p / 30); return Math.floor(mt / 5) + "." + (mt % 5 + 1) + "." + (p % 30 + 1); }
+  var APPV = "82"; function fmtV(n) { n = parseInt(n, 10) || 1; var p = n - 1, mt = Math.floor(p / 30); return Math.floor(mt / 5) + "." + (mt % 5 + 1) + "." + (p % 30 + 1); }
+  /* ===================== 0.5.15: drop zone chats, tickets, limits, logbook update, invite ===================== */
+  (function () { var N = {
+      dzc_channel: ["کانال دراپ‌زون", "Drop zone channel"], dzc_channel_s: ["اطلاعیه‌های دراپ‌زون (فقط خواندنی)", "Drop zone announcements (read only)"],
+      dzc_group: ["گروه عمومی دراپ‌زون", "Drop zone general group"], dzc_group_s: ["همه‌ی کسانی که اینجا چک‌این کرده‌اند", "Everyone who has checked in here"],
+      dzc_anon: ["انتقاد و پیشنهاد ناشناس", "Anonymous feedback"], dzc_anon_s: ["دراپ‌زون نمی‌تواند بفهمد شما چه کسی هستید", "The drop zone cannot tell who you are"],
+      dzc_ro: ["فقط دراپ‌زون در این کانال پیام می‌گذارد.", "Only the drop zone posts in this channel."], dzc_members: ["عضو", "members"], dzc_dz: ["دراپ‌زون", "Drop zone"],
+      tk_h: ["تیکت‌های من", "My tickets"], tk_off: ["سیستم تیکت در این دراپ‌زون خاموش است", "Tickets are off at this drop zone"], tk_buy: ["خرید تیکت", "Buy tickets"], tk_n: ["تعداد تیکت", "Number of tickets"],
+      tk_receipt: ["رسید واریزی", "Payment receipt"], tk_note: ["توضیح (اختیاری)", "Note (optional)"], tk_send: ["ارسال برای تأیید", "Send for approval"], tk_wait: ["منتظر تأیید", "Waiting for approval"],
+      tk_sent: ["درخواست خرید فرستاده شد؛ بعد از تأیید رسید، تیکت‌ها اضافه می‌شوند.", "Sent; the tickets are added once the receipt is approved."], tk_need_r: ["عکس رسید واریزی را انتخاب کنید.", "Choose the photo of the receipt."],
+      tk_neg: ["موجودی تیکت شما در {dz} منفی است ({n}). لطفاً با منیفست تسویه کنید.", "Your ticket balance at {dz} is negative ({n}). Please settle it with the manifest."],
+      tk_hist: ["سابقه", "History"], tk_k_buy: ["خرید", "Bought"], tk_k_adjust: ["تغییر دستی", "Changed by staff"], tk_k_use: ["لود", "Load"], tk_k_refund: ["برگشت", "Returned"], tk_none: ["هنوز تیکتی نیست.", "No tickets yet."],
+      tk_rej: ["رد شد", "Rejected"], tk_ok: ["تأیید شد", "Approved"],
+      sm_e_no_ticket: ["تیکت ندارید. برای خرید تیکت به منیفست مراجعه کنید.", "You have no ticket. Please go to the manifest to buy tickets."],
+      sm_e_limited: ["با محدودیت فعلی دراپ‌زون نمی‌توانید خودتان را در لود بنویسید.", "The drop zone's current limit does not let you put yourself on a load."],
+      sm_e_member_limited: ["یکی از هم‌گروهی‌ها با محدودیت فعلی دراپ‌زون نمی‌تواند بپرد.", "One of your group is not allowed by the drop zone's current limit."],
+      lim_h: ["محدودیت دراپ‌زون", "Drop zone limit"], lim_j: ["فقط اسکای‌دایورهای دارای دست‌کم {n} پرش می‌پرند.", "Only skydivers with at least {n} jumps may jump."], lim_s: ["پرش دانشجوها فعلاً متوقف است.", "Student jumps are stopped for now."],
+      lim_you: ["با این محدودیت، شما فعلاً نمی‌توانید بپرید. اگر در لودی بودید، از آن برداشته شده‌اید.", "With this limit you cannot jump for now. If you were on a load, you have been taken off it."], lim_ok: ["متوجه شدم", "Got it"],
+      lu_h: ["به‌روزرسانی سابقه‌ی پرش", "Update your jump history"], lu_why_d: ["موعد به‌روزرسانی شش‌ماهه‌ی سابقه‌ی پرش است.", "It is time for the six-monthly update of your jump history."], lu_why_c: ["به حد ریکارنسی رسیده‌اید؛ سابقه‌ی پرشتان را به‌روز کنید.", "You have reached your currency limit; please update your jump history."],
+      lu_last: ["تاریخ آخرین پرش", "Last jump date"], lu_total: ["تعداد کل پرش‌ها", "Total jumps"], lu_12: ["پرش‌های ۱۲ ماه گذشته", "Jumps in the last 12 months"], lu_photo: ["عکس صفحه‌ی آخر لاگ‌بوک", "Photo of the last logbook page"],
+      lu_send: ["ارسال برای تأیید", "Send for approval"], lu_none: ["پرش تازه‌ای نداشتم (همان عکس قبلی)", "No new jumps (keep the previous photo)"], lu_later: ["بعداً", "Later"], lu_sent: ["فرستاده شد؛ بعد از تأیید یکی از دراپ‌زون‌ها ثبت می‌شود.", "Sent; it is recorded once a drop zone approves it."],
+      lu_need: ["تعداد کل پرش‌ها و عکس صفحه‌ی آخر لاگ‌بوک لازم است.", "Total jumps and the logbook page photo are required."],
+      inv_h: ["دعوت از دوستان", "Invite friends"], inv_t: ["این لینک را برای دوستانتان بفرستید تا در Manifest ثبت‌نام کنند.", "Send this link to your friends so they can register in Manifest."], inv_code: ["کد معرف شما", "Your referral code"], inv_copy: ["کپی لینک", "Copy link"], inv_share: ["اشتراک‌گذاری", "Share"], inv_copied: ["کپی شد", "Copied"],
+      dzpick_ci: ["با انتخاب دراپ‌زون، در آن چک‌این می‌شوید.", "Choosing a drop zone checks you in there."],
+    }; for (var k in N) TX[k] = N[k]; })();
+  S.dzm = S.dzm || []; S.tk = S.tk || null; S.dzcAfter = 0;
+  function dzcLoad() {
+    if (!S.dzSel || !S.sess) return Promise.resolve();
+    return authed("jumper_dzchat", { p_dz: S.dzSel, p_after: 0 }).then(function (r) { S.dzm = (r && r.msgs) || []; S.dzmMembers = (r && r.members) || 0; S.dzmFor = S.dzSel; }).catch(function () { S.dzm = []; });
+  }
+  var DZR = "mj_dzc_read";
+  function dzcRead() { return lsGet(DZR, {}) || {}; }
+  function dzcUnread(k) { var r = dzcRead()[S.dzSel + ":" + k] || 0; return S.dzm.filter(function (m) { return m.k === k && !m.mine && m.id > r; }).length; }
+  function dzcMark(k) { var list = S.dzm.filter(function (m) { return m.k === k; }); if (!list.length) return; var r = dzcRead(); r[S.dzSel + ":" + k] = list[list.length - 1].id; lsSet(DZR, r); }
+  function dzcRows() {
+    if (!S.dzSel || S.dzmFor !== S.dzSel) return "";
+    var rows = [["channel", "dzc_channel", "dzc_channel_s"], ["group", "dzc_group", "dzc_group_s"], ["anon", "dzc_anon", "dzc_anon_s"]];
+    return rows.map(function (r) { var n = dzcUnread(r[0]), last = S.dzm.filter(function (m) { return m.k === r[0]; }).slice(-1)[0];
+      return '<button type="button" class="crow pin" data-act="dzcopen" data-k="' + r[0] + '"><span class="av dzcav dzc-' + r[0] + '">' + ic(r[0] === "channel" ? "alerts" : r[0] === "group" ? "msgs" : "user") + '</span><span class="grow"><b>' + tx(r[1]) + ' <small class="muted">· ' + esc(S.dzSel) + "</small></b><small>" + esc(last ? (last.body || "") : tx(r[2])) + "</small></span>" + (n ? '<span class="cbadge">' + D(n) + "</span>" : "") + "</button>"; }).join("");
+  }
+  function viewDzChat() {
+    var k = S.dzc, list = S.dzm.filter(function (m) { return m.k === k; }); dzcMark(k);
+    var h = '<div class="chathead"><button type="button" class="backb" data-act="dzcback" aria-label="' + tx("back") + '">' + (L === "fa" || L === "ar" ? "→" : "←") + '</button><div><b>' + tx("dzc_" + k) + " · " + esc(S.dzSel) + "</b><small>" + (k === "group" ? D(S.dzmMembers || 0) + " " + tx("dzc_members") : tx("dzc_" + k + "_s")) + "</small></div></div>";
+
+    h += '<div class="thread dzthread">' + (list.length ? list.map(function (m) {
+      return '<div class="bub ' + (m.mine ? "mine" : "") + '" data-act="dzcmenu" data-id="' + m.id + '">' + (!m.mine && k !== "anon" ? '<small class="sender">' + esc(m.staff ? (m.name || tx("dzc_dz")) : (m.name || "")) + "</small>" : !m.mine ? '<small class="sender">' + tx("dzc_dz") + "</small>" : "") + '<span class="mtxt" dir="auto">' + esc(m.body || "") + '</span><small class="mt">' + clockTxt(Date.parse(m.at)) + "</small></div>"; }).join("") : '<div class="empty">' + tx("dm_empty") + "</div>") + "</div>";
+    h += k === "channel" ? '<div class="ro-bar">' + tx("dzc_ro") + "</div>" : '<div class="dzcomp"><textarea id="dzcin" rows="1" dir="auto" maxlength="1000" placeholder="…"></textarea><button type="button" class="btn pri" data-act="dzcsend">' + ic("msgs") + "</button></div>";
+    return h;
+  }
+  function dzcSend() {
+    var el = document.getElementById("dzcin"); if (!el) return; var body = el.value.trim(); if (!body) return; el.value = "";
+    authed("jumper_dzchat_send", { p_dz: S.dzSel, p_kind: S.dzc, p_body: body, p_attach: null }).then(dzcLoad).then(function () { S.stick = true; render(); }).catch(function (e) { toast(smMsg(e.code)); });
+  }
+  /* ----- tickets ----- */
+  function tkLoad() { return authed("jumper_tickets").then(function (d) { S.tk = d || []; tkNeg(); }).catch(function () {}); }
+  function tkNeg() { (S.tk || []).forEach(function (t0) { if (t0.on && t0.bal < 0) { var key = "tkneg:" + t0.dz + ":" + t0.bal; if (!lsGet(key, false)) { lsSet(key, true); addNote(key, "tk_neg", { dz: t0.dz, n: t0.bal }, "🎟", { tab: "me" }); } } }); }
+  function ticketsCard() {
+    if (!S.tk || isTandem()) return "";
+    var h = '<div class="card tkcard"><div class="h2">' + tx("tk_h") + "</div>";
+    if (!S.tk.length) return h + '<p class="muted small">' + tx("tk_none") + "</p></div>";
+    S.tk.forEach(function (t0) {
+      h += '<div class="tkrow"><b>' + esc(t0.dz) + '</b><span dir="ltr" class="tkbal ' + (t0.bal < 0 ? "neg" : "pos") + '">' + D(t0.bal) + "</span>" + (t0.on ? '<button type="button" class="btn sm" data-act="tkbuy" data-dz="' + esc(t0.dz) + '">' + tx("tk_buy") + "</button>" : '<small class="muted">' + tx("tk_off") + "</small>") + "</div>";
+      (t0.req || []).filter(function (r) { return r.st === "pending"; }).forEach(function (r) { h += '<small class="muted tkreq">' + D(r.n) + " · " + tx("tk_wait") + "</small>"; });
+      if ((t0.hist || []).length) h += '<details class="tkhist"><summary>' + tx("tk_hist") + "</summary>" + t0.hist.slice(0, 15).map(function (x) { return '<div class="tkh"><span>' + dateTxt(String(x.at || "").slice(0, 10)) + "</span><span>" + tx("tk_k_" + x.k) + '</span><b class="' + (x.d < 0 ? "neg" : "pos") + '" dir="ltr">' + (x.d > 0 ? "+" : "") + D(x.d) + "</b></div>"; }).join("") + "</details>";
+    });
+    return h + "</div>";
+  }
+  function tkModal() {
+    if (!S.tkBuy) return "";
+    return '<div class="modal" data-act="tkclose"><div class="sheet"><div class="h2">' + tx("tk_buy") + " · " + esc(S.tkBuy.dz) + '</div><label class="fld"><span>' + tx("tk_n") + '</span><input id="tkn" type="number" min="1" max="200" value="' + (S.tkBuy.n || 1) + '"></label>' +
+      '<label class="fld"><span>' + tx("tk_receipt") + ' *</span><input id="tkf" type="file" accept="image/*,application/pdf"></label><label class="fld"><span>' + tx("tk_note") + '</span><input id="tknote" type="text" maxlength="200"></label>' +
+      '<div class="btnrow"><button type="button" class="btn" data-act="tkclose">' + tx("close") + '</button><button type="button" class="btn pri" data-act="tksend">' + tx("tk_send") + "</button></div></div></div>";
+  }
+  function tkSend() {
+    var f = document.getElementById("tkf"), file = f && f.files && f.files[0], n = +((document.getElementById("tkn") || {}).value || 0), note = ((document.getElementById("tknote") || {}).value || "").trim();
+    if (!file) return toast(tx("tk_need_r")); if (!(n >= 1 && n <= 200)) return;
+    var dz = S.tkBuy.dz; S.tkBuy = null; render(); toast("…");
+    shrink(file).then(function (blob) {
+      var safe = String(file.name || "receipt").replace(/[^A-Za-z0-9._-]/g, "_").slice(-50) || "receipt";
+      var path = "jumper/" + S.sess.username + "/" + randId() + "-receipt-" + safe, mime = blob.type || file.type;
+      return fetch(CFG.url + "/storage/v1/object/chat-files/" + path, { method: "POST", headers: hdr({ "Content-Type": mime, "x-upsert": "false" }), body: blob })
+        .then(function (r) { if (!r.ok) throw new Error("up"); return authed("jumper_ticket_buy", { p_dz: dz, p_count: n, p_receipt: { path: path, mime: mime, name: file.name }, p_note: note }); });
+    }).then(function () { toast(tx("tk_sent")); return tkLoad(); }).then(softRender).catch(function (e) { toast(e && e.code ? smMsg(e.code) : tx("fail")); });
+  }
+  /* ----- limit popup (checked-in people the drop zone's limit keeps off) ----- */
+  function limModal() {
+    var sf = S.self; if (!sf || !sf.lim || !sf.lim.kind || sf.lim.kind === "standby" || !sf.ci || !sf.limited) return "";
+    var key = "lim:" + sf.ci + ":" + (sf.lim.at || ""); if (lsGet(key, false)) return "";
+    var k = sf.lim.kind, line = k === "students" ? tx("lim_s") : tx("lim_j").replace("{n}", D(k.slice(1)));
+    return '<div class="modal limmodal"><div class="sheet"><div class="limic">!</div><div class="h2">' + tx("lim_h") + " · " + esc(sf.ci) + '</div><p class="limline">' + line + '</p><p>' + tx("lim_you") + '</p><button type="button" class="btn pri" data-act="limok" data-key="' + esc(key) + '">' + tx("lim_ok") + "</button></div></div>";
+  }
+  /* ----- jump history update: 28 Mordad and 15 Bahman each year, or when the currency limit is reached ----- */
+  function luDue() {
+    if (!S.me || !S.me.found || isTandem()) return "";
+    var e = ext(), marks = e.logbookMarks || [], last = marks.length ? String(marks[marks.length - 1].at).slice(0, 10) : "", sent = lsGet("mj_lu_sent", "") || "";
+    var t0 = todayTehran(), y = +t0.slice(0, 4), m = +t0.slice(5, 7), d = +t0.slice(8, 10), j = g2j(y, m, d);
+    var dates = [j2g(j[0], 5, 28), j2g(j[0], 11, 15), j2g(j[0] - 1, 11, 15)].map(function (g) { return g[0] + "-" + pad(g[1]) + "-" + pad(g[2]); }).filter(function (x) { return x <= t0; }).sort();
+    var since = dates[dates.length - 1] || "";
+    var cur = currencyInfo && currencyInfo(); var curDue = cur && (cur.st === "due" || cur.st === "long");
+    var done = (last && last >= since) || (sent && sent >= since);
+    if (since && !done) return "d";
+    if (curDue && !(sent && sent >= t0.slice(0, 7))) return "c";
+    return "";
+  }
+  function luModal() {
+    var why = S.luOpen || (!lsGet("mj_lu_later:" + todayTehran(), false) && luDue()); if (!why) return "";
+    S.luOpen = why; var e = ext();
+    return '<div class="modal"><div class="sheet luform"><div class="h2">' + tx("lu_h") + '</div><p class="muted small">' + tx(why === "c" ? "lu_why_c" : "lu_why_d") + "</p>" +
+      '<label class="fld"><span>' + tx("lu_last") + '</span><input id="lulast" type="date" dir="ltr" value="' + esc(e.lastJumpDate || "") + '"></label>' +
+      '<label class="fld"><span>' + tx("lu_total") + ' *</span><input id="lutot" type="number" min="0" inputmode="numeric" value="' + esc(e.totalJumps == null ? "" : e.totalJumps) + '"></label>' +
+      '<label class="fld"><span>' + tx("lu_12") + '</span><input id="lu12" type="number" min="0" inputmode="numeric" value="' + esc(e.jumpsLast12Months == null ? "" : e.jumpsLast12Months) + '"></label>' +
+      '<label class="fld"><span>' + tx("lu_photo") + ' *</span><input id="luf" type="file" accept="image/*"></label>' +
+      '<div class="btnrow col"><button type="button" class="btn pri" data-act="lusend">' + tx("lu_send") + '</button><button type="button" class="btn" data-act="lunone">' + tx("lu_none") + '</button><button type="button" class="btn ghost" data-act="lulater">' + tx("lu_later") + "</button></div></div></div>";
+  }
+  function luSend(none) {
+    var reason = S.luOpen === "c" ? "currency" : "date";
+    var ch = { reason: reason };
+    if (none) { ch.noNew = true; ch.totalJumps = ext().totalJumps; return sendMsg("", { kind: "logbook-update", path: "", name: "", mime: "", changes: ch }).then(luDone); }
+    var tot = (document.getElementById("lutot") || {}).value, f = document.getElementById("luf"), file = f && f.files && f.files[0];
+    if (tot === "" || !file) return toast(tx("lu_need"));
+    ch.totalJumps = +tot; ch.jumpsLast12Months = (document.getElementById("lu12") || {}).value || ""; ch.lastJumpDate = (document.getElementById("lulast") || {}).value || "";
+    toast("…");
+    shrink(file).then(function (blob) {
+      var path = "jumper/" + S.sess.username + "/" + Date.now() + "-logbook-update.jpg";
+      return fetch(CFG.url + "/storage/v1/object/registration-docs/" + path, { method: "POST", headers: hdr({ "Content-Type": blob.type || "image/jpeg", "x-upsert": "false" }), body: blob })
+        .then(function (r) { if (!r.ok) throw new Error("up"); return sendMsg("", { kind: "logbook-update", path: path, name: "logbook.jpg", mime: blob.type || "image/jpeg", size: blob.size, changes: ch }); });
+    }).then(luDone).catch(function () { toast(tx("fail")); });
+  }
+  function luDone() { lsSet("mj_lu_sent", todayTehran()); S.luOpen = ""; toast(tx("lu_sent")); render(); }
+  /* ----- invite friends ----- */
+  function inviteLink() { return location.origin + location.pathname.replace(/[^/]*$/, "") + "register.html?ref=" + encodeURIComponent(refCode()); }
+  function refCode() { var u = (S.sess && S.sess.username) || ""; var h = 0; for (var i = 0; i < u.length; i++) h = (h * 31 + u.charCodeAt(i)) >>> 0; return "M" + h.toString(36).toUpperCase().slice(0, 6); }
+  function inviteCard() {
+    return '<div class="card invcard"><div class="h2">' + tx("inv_h") + '</div><p class="muted small">' + tx("inv_t") + '</p><div class="invlink ltr" data-keep>' + esc(inviteLink()) + '</div><div class="invcode"><span>' + tx("inv_code") + '</span><b class="ltr" data-keep>' + esc(refCode()) + '</b></div><div class="btnrow"><button type="button" class="btn" data-act="invcopy">' + tx("inv_copy") + '</button>' + (navigator.share ? '<button type="button" class="btn pri" data-act="invshare">' + tx("inv_share") + "</button>" : "") + "</div></div>";
+  }
+  function extAct(a, t, ev) {
+    if (a === "dzcopen") { S.dzc = t.dataset.k; S.peer = null; S.stick = true; dzcLoad().then(render); render(); return true; }
+    if (a === "dzcback") { S.dzc = null; render(); return true; }
+    if (a === "dzcsend") { dzcSend(); return true; }
+    if (a === "dzcmenu") { var id = +t.dataset.id, m = S.dzm.filter(function (x) { return x.id === id; })[0]; if (!m) return true;
+      if (confirm((m.body ? m.body.slice(0, 60) + "\n\n" : "") + (L === "fa" ? "این پیام برای شما پاک شود؟" : "Delete this message for you?"))) authed("jumper_dzchat_hide", { p_ids: [id] }).then(dzcLoad).then(render).catch(function () {}); return true; }
+    if (a === "tkbuy") { S.tkBuy = { dz: t.dataset.dz, n: 1 }; render(); return true; }
+    if (a === "tkclose") { if (t.classList.contains("modal") && ev && ev.target !== t) return true; S.tkBuy = null; render(); return true; }
+    if (a === "tksend") { tkSend(); return true; }
+    if (a === "limok") { lsSet(t.dataset.key, true); render(); return true; }
+    if (a === "lusend") { luSend(false); return true; }
+    if (a === "lunone") { luSend(true); return true; }
+    if (a === "lulater") { lsSet("mj_lu_later:" + todayTehran(), true); S.luOpen = ""; render(); return true; }
+    if (a === "invcopy") { try { navigator.clipboard.writeText(inviteLink()); toast(tx("inv_copied")); } catch (e) { toast(inviteLink()); } return true; }
+    if (a === "invshare") { try { navigator.share({ title: "Manifest", text: tx("inv_t"), url: inviteLink() }); } catch (e) { /* cancelled */ } return true; }
+    return false;
+  }
+
   function viewShell() {
     BAR = ""; var forced = S.sess && S.sess.mustChange; if (isTandem() && S.tab !== "loads" && S.tab !== "set") S.tab = "loads";
-    var body = forced ? pwBody() : (!S.dzSel && S.tab !== "set") ? viewDzPick() : S.tab === "loads" ? viewLoads() : S.tab === "log" ? viewLogTab() : S.tab === "set" ? viewSettings() : S.tab === "msgs" ? viewMsgs() : viewMe();
+    var body = forced ? pwBody() : (!S.dzSel && S.tab !== "set") ? viewDzPick() : S.tab === "loads" ? viewLoads() : S.tab === "log" ? viewLogTab() : S.tab === "set" ? viewSettings() : S.tab === "msgs" ? (S.dzc ? viewDzChat() : viewMsgs()) : viewMe();
     var nA = unreadNotes(), nM = unreadMsgs();
     function tab(k, icn, label, n, b) { return '<button class="' + (S.tab === k ? "on" : "") + '" data-tab="' + k + '"><span class="ti">' + ic(icn) + "</span>" + label + (b ? '<span class="badge" data-b="' + b + '" style="' + (n ? "" : "display:none") + '">' + D(n) + "</span>" : "") + "</button>"; }
     return '<div class="shell' + (S.anim ? " enter" : "") + '"><div class="top"><img src="logo.png" alt=""><b>' + tx("app") + '</b><span class="topdate">' + topDate() + "</span>" + (forced ? langSwitch() : "") + '<button class="iconbtn bellbtn' + (nA ? " has" : "") + '" data-act="bell" title="' + tx("t_alerts") + '">' + ic("alerts") + '<span class="badge bb" data-b="alerts" style="' + (nA ? "" : "display:none") + '">' + D(nA) + '</span></button>' + (forced ? '<button class="iconbtn" data-act="logout" title="' + tx("logout") + '">' + ic("logout") + "</button>" : "") + '</div><div class="page' + (S.anim ? " enter" : "") + '">' + body + "</div>" + (BAR ? '<div class="fixbar">' + BAR + "</div>" : "") +
