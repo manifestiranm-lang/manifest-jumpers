@@ -418,7 +418,9 @@
   function dzAge(id) { var l = (S.dz && S.dz.list) || [], now = S.dz && S.dz.now ? Date.parse(S.dz.now) : Date.now(); for (var i = 0; i < l.length; i++) if (l[i].id === id) return now - Date.parse(l[i].at); return Infinity; }
   function dzOk(id) { var l = (S.dz && S.dz.list) || [], now = S.dz && S.dz.now ? Date.parse(S.dz.now) : Date.now(); for (var i = 0; i < l.length; i++) if (l[i].id === id) return now - Date.parse(l[i].at) < 150000; return false; }
   /* A drop zone choice is kept while that drop zone's desktop is open. When the desktop closes, the choice is dropped and the next visit asks again. */
-  function refreshDz() { return authed("jumper_dzs").then(function (d) { S.dz = d || { mine: "", list: [] }; if (!S.dzSel) S.dzSel = lsGetDz() || ""; if (S.dzSel && dzAge(S.dzSel) > 600000) { S.dzSel = ""; lsSet(LSK.dz, ""); S.loads = normLoads([]); } }).catch(function () {}); }
+  function refreshDz() { return authed("jumper_dzs").then(function (d) { S.dz = d || { mine: "", list: [] }; if (!S.dzSel) S.dzSel = lsGetDz() || ""; if (S.dzSel && dzAge(S.dzSel) > 600000) { S.dzSel = ""; lsSet(LSK.dz, ""); S.loads = normLoads([]); } applyDzTheme(); }).catch(function () {}); }
+  /** The portal wears the colours of the drop zone the jumper chose (checked in). */
+  function applyDzTheme() { if (!window.MF_THEME) return; var x = ((S.dz && S.dz.list) || []).filter(function (d) { return d.id === S.dzSel; })[0]; window.MF_THEME((x && x.theme) || "forest"); }
   function dzName(id) { return id || ""; }
   function dzBar() { return S.dzSel ? '<div class="dzbar"><span>📍</span><b>' + esc(S.dzSel) + "</b></div>" : ""; }
   function viewDzPick() {
@@ -437,14 +439,14 @@
     var t = ev.target.closest && ev.target.closest("[data-dzpick],[data-dzleave]"); if (!t) return;
     if (t.dataset.dzpick) {
       var nd = t.dataset.dzpick, was = S.self && S.self.ci;
-      S.dzSel = nd; lsSet(LSK.dz, S.dzSel); S.tab = "loads"; S.anim = true; S.dzc = null; S.dzm = []; S.dzmFor = "";
+      S.dzSel = nd; lsSet(LSK.dz, S.dzSel); applyDzTheme(); S.tab = "loads"; S.anim = true; S.dzc = null; S.dzm = []; S.dzmFor = "";
       // Choosing a drop zone checks you in there (skydivers); then its loads and its three chats open.
       if (!was) authed("jumper_checkin_do", { p_dz: nd }).then(refreshSelf).then(dzcLoad).then(function () { S.noscroll = true; render(); }).catch(function () { dzcLoad().then(render); });
       // Checked in somewhere else today: leave that drop zone and check in here.
       if (was && was !== nd) authed("jumper_checkin_move", { p_dz: nd }).then(refreshSelf).then(function () { S.noscroll = true; render(); }).catch(function (e) { toast(smMsg(e.code)); });
       refreshLoads().then(render); render(); return;
     }
-    S.dzSel = ""; lsSet(LSK.dz, ""); S.loads = normLoads([]); S.tab = "loads"; S.anim = true; refreshDz().then(render); render();
+    S.dzSel = ""; lsSet(LSK.dz, ""); if (window.MF_THEME) window.MF_THEME("forest"); S.loads = normLoads([]); S.tab = "loads"; S.anim = true; refreshDz().then(render); render();
   });
   function role() { return ext().skydiverCategory || ""; }
   function isTandem() { return role() === "Tandem Passenger"; }
@@ -483,7 +485,7 @@
   function updateBadges() { var b = document.querySelectorAll(".badge[data-b]"); for (var i = 0; i < b.length; i++) { var k = b[i].getAttribute("data-b"); var n = k === "alerts" ? unreadNotes() : unreadMsgs(); b[i].textContent = D(n); b[i].style.display = n ? "" : "none"; } }
 
   /* ---------- actions ---------- */
-  function setLang(l) { L = l; lsSet(LSK.lang, l); document.documentElement.lang = l; document.documentElement.dir = l === "fa" ? "rtl" : "ltr"; render(); }
+  function setLang(l) { if (window.MF_SET_UL && window.MF_SET_UL(l)) return; if (l !== "fa" && l !== "en") return; L = l; lsSet(LSK.lang, l); document.documentElement.lang = l; document.documentElement.dir = l === "fa" ? "rtl" : "ltr"; render(); }
   function toast(t) { S.toast = t; S.noscroll = true; render(); setTimeout(function () { if (S.toast === t) { S.toast = ""; S.noscroll = true; render(); } }, 3200); }
   function signOut(silent) { if (S.sess && !silent) { var tk0 = S.sess.token; try { if ("serviceWorker" in navigator) navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) { if (sub) rpc("jumper_push_del", { p_token: tk0, p_endpoint: sub.endpoint }); }).catch(function () {}); } catch (e0) { /* ignore */ } } idbPut(null); if (S.sess && !silent) rpc("jumper_logout", { p_token: S.sess.token }).catch(function () {}); S.sess = null; S.me = null; S.loads = null; S.msgs = []; S.dm = []; S.peers = []; S.peer = ""; S.pd = undefined; S.photo = ""; S.view = ""; S.edit = null; S.modal = ""; S.sos = null; S.log = null; S.logSig = ""; S.meSig = ""; S.pf = S.pm = S.ps = S.pg = undefined; S.pend = []; S.sel = 0; S.img = ""; try { localStorage.removeItem(LSK.sess); sessionStorage.removeItem(LSK.sess); } catch (e) { /* ignore */ } stopPolling(); render(); }
   function doLogin(u, p, remember) {
@@ -536,7 +538,7 @@
   function askNotif() { if (typeof Notification === "undefined") return toast(tx("fail")); Notification.requestPermission().then(function () { render(); }); }
 
   /* ---------- views ---------- */
-  function langSwitch() { return '<span class="langsw"><button data-lang="fa" class="' + (L === "fa" ? "on" : "") + '">فارسی</button><button data-lang="en" class="' + (L === "en" ? "on" : "") + '">English</button></span>'; }
+  function langSwitch() { return '<span class="langsw">' + (window.MF_LANG_BUTTONS ? window.MF_LANG_BUTTONS(L, "data-lang") : '<button data-lang="fa" class="' + (L === "fa" ? "on" : "") + '">فارسی</button><button data-lang="en" class="' + (L === "en" ? "on" : "") + '">English</button>') + "</span>"; }
   function viewLogin() {
     if (S.pendingInfo) return '<div class="login"><div class="login-card pend-card"><div class="pend-ic" aria-hidden="true"><svg viewBox="0 0 96 96" width="88" height="88"><circle cx="48" cy="48" r="44" fill="#2b2410" stroke="#f2a33a" stroke-width="4"/><path d="M34 26h28M34 70h28M38 26c0 12 20 14 20 22s-20 10-20 22M58 26c0 12-20 14-20 22s20 10 20 22" fill="none" stroke="#f2a33a" stroke-width="5" stroke-linecap="round"/></svg></div><h1>' + tx("pend_t") + '</h1><p class="sub">' + tx("pend_b") + '</p><button class="btn pri" type="button" data-act="tologin">' + tx("pend_back") + '</button></div></div>';
     return '<div class="login"><form class="login-card" id="lf" autocomplete="on"><img class="logo" src="logo.png" alt=""><h1>' + tx("app") + '</h1><p class="sub">' + tx("sub") + '</p>' +

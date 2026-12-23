@@ -325,7 +325,7 @@ function loadInstr(m) { S.instr[m] = []; fetch(`${cfg().url}/rest/v1/rpc/reg_ins
 function render() {
   for (const k of Object.keys(DD)) delete DD[k];
   document.documentElement.lang = L; document.documentElement.dir = RTL() ? "rtl" : "ltr"; document.title = "Manifest — " + t("title");
-  document.querySelectorAll(".lang button").forEach((b) => b.classList.toggle("on", b.dataset.l === L));
+  document.querySelectorAll(".lang button").forEach((b) => b.classList.toggle("on", b.dataset.l === (window.MF_UL || L)));
   $("title").textContent = t("title"); $("tag").textContent = t("tag"); $("intro").textContent = t("intro");
   const steps = stepList(); S.steps = steps; if (S.step >= steps.length) S.step = steps.length - 1;
   let h = "";
@@ -646,6 +646,7 @@ fields.addEventListener("click", (ev) => {
   }
 });
 document.querySelectorAll(".lang button").forEach((b) => b.addEventListener("click", () => {
+  if (window.MF_SET_UL && window.MF_SET_UL(b.dataset.l)) return;
   L = b.dataset.l; try { localStorage.setItem("reg.lang", L); } catch (e) { /* ignore */ } rerender();
 }));
 // small ripple on clicks

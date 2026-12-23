@@ -2,29 +2,215 @@
    Written after reading drop-zone waivers in Dubai, Russia (Aerograd), Thailand, the USA and Europe, and the USPA medical statement.
    It is a sensible starting text, not legal advice: each drop zone should have it checked against its own country's law. */
 window.CONSENT_DEFAULT = {
-  version: "2026-12",
-  fa: [
-    ["۱. شرکت داوطلبانه", "من به خواست و انتخاب خودم در پرش با چتر نجات، آموزش زمینی، پرواز با هواپیمای پرش و همه‌ی فعالیت‌های مربوط به آن در این دراپ‌زون شرکت می‌کنم. هیچ‌کس مرا مجبور نکرده است و هر وقت بخواهم می‌توانم از پرش صرف‌نظر کنم."],
-    ["۲. آگاهی از خطر", "می‌دانم که اسکای‌دایوینگ ذاتاً خطرناک است و حتی با تجهیزات سالم، آموزش درست و رعایت همه‌ی قوانین، ممکن است به آسیب جدی، معلولیت یا مرگ منجر شود. خطرهایی مانند نقص یا باز نشدن چتر، برخورد در هوا یا هنگام فرود، فرود سخت یا در جای نامناسب، تغییر ناگهانی هوا، حادثه‌ی هواپیما و خطای انسانی (از جمله خطای مربیان، خلبان و کارکنان) را می‌پذیرم."],
-    ["۳. اظهارنامه‌ی سلامت", "اعلام می‌کنم از نظر جسمی و روانی برای پرش آماده‌ام. هیچ‌یک از این موارد را ندارم یا اگر دارم، پیش از پرش به دراپ‌زون گفته‌ام و تأیید پزشک دارم: بیماری قلبی یا فشار خون کنترل‌نشده، صرع یا غش، دیابت وابسته به انسولین، بیماری ریوی یا آسم شدید، سکته، آسیب یا جراحی ستون فقرات، شکستگی یا دررفتگی مکرر شانه و مفاصل، جراحی در شش ماه گذشته، بارداری، بیماری روانی جدی، یا مصرف دارویی که هوشیاری را کم می‌کند. می‌دانم که تشخیص آمادگی جسمی با خود من است و اگر وضع سلامتم تغییر کند، پیش از پرش بعدی خبر می‌دهم."],
-    ["۴. الکل و مواد", "دست‌کم ۲۴ ساعت پیش از پرش الکل یا ماده‌ی مخدر مصرف نمی‌کنم و در صورت مصرف هر دارویی که روی هوشیاری اثر دارد، پرش نمی‌کنم. دراپ‌زون حق دارد در صورت شک، از پرش من جلوگیری کند."],
-    ["۵. پیروی از قوانین و تصمیم کادر", "قوانین ایمنی دراپ‌زون، دستورهای مربیان و تصمیم مسئول عملیات را درباره‌ی هوا، باد، ارتفاع، لود و تجهیزات می‌پذیرم. اگر کادر دراپ‌زون پرش مرا به‌خاطر ایمنی متوقف یا محدود کند، اعتراضی نمی‌کنم."],
-    ["۶. درستی اطلاعات و تجهیزات", "همه‌ی اطلاعاتی که درباره‌ی هویت، گواهی، تعداد پرش، ریکارنسی، سلامت و تجهیزاتم داده‌ام درست است. اگر با تجهیزات شخصی می‌پرم، مسئول آماده بودن آن هستم و ریپک رزرو و دستگاه بازکننده‌ی خودکار آن معتبر است. تجهیزات اجاره‌ای را با مراقبت استفاده می‌کنم و خسارتی را که از بی‌احتیاطی من باشد جبران می‌کنم."],
-    ["۷. کمک‌های اولیه و انتقال به درمان", "اجازه می‌دهم در صورت آسیب یا بیماری، کادر دراپ‌زون کمک‌های اولیه انجام دهد و مرا به مرکز درمانی منتقل کند. هزینه‌ی درمان و انتقال با خود من یا بیمه‌ی من است. توصیه شده است بیمه‌ی حوادث و مسئولیت در برابر دیگران داشته باشم."],
-    ["۸. چشم‌پوشی از ادعا", "تا جایی که قانون اجازه می‌دهد، از هر ادعا و شکایت علیه دراپ‌زون، مالکان، مدیران، مربیان، خلبانان، کارکنان و سازندگان تجهیزات برای آسیب یا خسارتی که از خطرهای عادی اسکای‌دایوینگ پیش بیاید، چشم‌پوشی می‌کنم. این بند مسئولیت ناشی از تقصیر عمدی یا سهل‌انگاری فاحش را از بین نمی‌برد."],
-    ["۹. اطلاعات شخصی، عکس و فیلم", "اجازه می‌دهم اطلاعات و مدارک من برای ثبت‌نام، ایمنی، بیمه و پیگیری پرش‌هایم نگه داشته شود و بین دراپ‌زون‌هایی که از برنامه‌ی Manifest استفاده می‌کنند مشترک باشد. عکس و فیلم پرش من بدون اجازه‌ی خودم برای تبلیغ منتشر نمی‌شود."],
-    ["۱۰. خواندن و فهمیدن", "این متن را تا آخر خواندم، آن را فهمیدم و با امضای خود، همه‌ی بندهای آن را می‌پذیرم. اگر سؤالی داشتم پیش از پرش از کادر دراپ‌زون پرسیده‌ام."],
+ "version": "2026-12",
+ "fa": [
+  [
+   "۱. شرکت داوطلبانه",
+   "من به خواست و انتخاب خودم در پرش با چتر نجات، آموزش زمینی، پرواز با هواپیمای پرش و همه‌ی فعالیت‌های مربوط به آن در این دراپ‌زون شرکت می‌کنم. هیچ‌کس مرا مجبور نکرده است و هر وقت بخواهم می‌توانم از پرش صرف‌نظر کنم."
   ],
-  en: [
-    ["1. Voluntary participation", "I take part in skydiving, ground training, flights in the jump aircraft and all related activities at this drop zone by my own free choice. Nobody has forced me, and I may decide not to jump at any time."],
-    ["2. Known risks", "I know that skydiving is inherently dangerous and that, even with sound equipment, proper training and every rule followed, it can lead to serious injury, disability or death. I accept risks such as a parachute malfunction or failure to open, collisions in the air or on landing, hard or off-target landings, sudden weather changes, aircraft accidents and human error (including errors by instructors, pilots and staff)."],
-    ["3. Health declaration", "I declare that I am physically and mentally fit to jump. I have none of the following, or if I have, I told the drop zone before jumping and have a doctor's approval: heart disease or uncontrolled blood pressure, epilepsy or fainting, insulin-dependent diabetes, lung disease or severe asthma, stroke, spine injury or surgery, repeated dislocation of the shoulder or other joints, surgery in the last six months, pregnancy, serious mental illness, or medication that reduces alertness. I understand that deciding whether I am fit is my own responsibility, and that I must tell the drop zone before my next jump if my health changes."],
-    ["4. Alcohol and drugs", "I will not take alcohol or drugs for at least 24 hours before jumping, and I will not jump while taking any medicine that affects alertness. The drop zone may stop me from jumping if it has any doubt."],
-    ["5. Rules and staff decisions", "I accept the drop zone's safety rules, my instructors' directions and the decision of the person in charge of operations about weather, wind, altitude, loads and equipment. If the staff stop or limit my jumping for safety, I will not object."],
-    ["6. True information and equipment", "Everything I have given about my identity, licences, number of jumps, currency, health and equipment is true. When I jump my own equipment I am responsible for its airworthiness, and its reserve repack and automatic activation device are in date. I will use rented equipment with care and pay for damage caused by my carelessness."],
-    ["7. First aid and transfer to care", "If I am injured or ill, I allow the drop zone staff to give first aid and to take me to a medical centre. The cost of treatment and transport is mine or my insurer's. I have been advised to hold accident and third-party liability insurance."],
-    ["8. Waiver of claims", "As far as the law allows, I give up any claim against the drop zone, its owners, managers, instructors, pilots, staff and equipment makers for injury or loss caused by the ordinary risks of skydiving. This does not remove liability for intentional wrongdoing or gross negligence."],
-    ["9. Personal data, photos and video", "I allow my details and documents to be kept for registration, safety, insurance and my jump records, and to be shared between the drop zones that use the Manifest app. Photos and video of my jumps will not be published for advertising without my permission."],
-    ["10. Read and understood", "I have read this text to the end, I understand it, and by signing I accept all of it. Any questions I had, I asked the drop zone staff before jumping."],
+  [
+   "۲. آگاهی از خطر",
+   "می‌دانم که اسکای‌دایوینگ ذاتاً خطرناک است و حتی با تجهیزات سالم، آموزش درست و رعایت همه‌ی قوانین، ممکن است به آسیب جدی، معلولیت یا مرگ منجر شود. خطرهایی مانند نقص یا باز نشدن چتر، برخورد در هوا یا هنگام فرود، فرود سخت یا در جای نامناسب، تغییر ناگهانی هوا، حادثه‌ی هواپیما و خطای انسانی (از جمله خطای مربیان، خلبان و کارکنان) را می‌پذیرم."
   ],
+  [
+   "۳. اظهارنامه‌ی سلامت",
+   "اعلام می‌کنم از نظر جسمی و روانی برای پرش آماده‌ام. هیچ‌یک از این موارد را ندارم یا اگر دارم، پیش از پرش به دراپ‌زون گفته‌ام و تأیید پزشک دارم: بیماری قلبی یا فشار خون کنترل‌نشده، صرع یا غش، دیابت وابسته به انسولین، بیماری ریوی یا آسم شدید، سکته، آسیب یا جراحی ستون فقرات، شکستگی یا دررفتگی مکرر شانه و مفاصل، جراحی در شش ماه گذشته، بارداری، بیماری روانی جدی، یا مصرف دارویی که هوشیاری را کم می‌کند. می‌دانم که تشخیص آمادگی جسمی با خود من است و اگر وضع سلامتم تغییر کند، پیش از پرش بعدی خبر می‌دهم."
+  ],
+  [
+   "۴. الکل و مواد",
+   "دست‌کم ۲۴ ساعت پیش از پرش الکل یا ماده‌ی مخدر مصرف نمی‌کنم و در صورت مصرف هر دارویی که روی هوشیاری اثر دارد، پرش نمی‌کنم. دراپ‌زون حق دارد در صورت شک، از پرش من جلوگیری کند."
+  ],
+  [
+   "۵. پیروی از قوانین و تصمیم کادر",
+   "قوانین ایمنی دراپ‌زون، دستورهای مربیان و تصمیم مسئول عملیات را درباره‌ی هوا، باد، ارتفاع، لود و تجهیزات می‌پذیرم. اگر کادر دراپ‌زون پرش مرا به‌خاطر ایمنی متوقف یا محدود کند، اعتراضی نمی‌کنم."
+  ],
+  [
+   "۶. درستی اطلاعات و تجهیزات",
+   "همه‌ی اطلاعاتی که درباره‌ی هویت، گواهی، تعداد پرش، ریکارنسی، سلامت و تجهیزاتم داده‌ام درست است. اگر با تجهیزات شخصی می‌پرم، مسئول آماده بودن آن هستم و ریپک رزرو و دستگاه بازکننده‌ی خودکار آن معتبر است. تجهیزات اجاره‌ای را با مراقبت استفاده می‌کنم و خسارتی را که از بی‌احتیاطی من باشد جبران می‌کنم."
+  ],
+  [
+   "۷. کمک‌های اولیه و انتقال به درمان",
+   "اجازه می‌دهم در صورت آسیب یا بیماری، کادر دراپ‌زون کمک‌های اولیه انجام دهد و مرا به مرکز درمانی منتقل کند. هزینه‌ی درمان و انتقال با خود من یا بیمه‌ی من است. توصیه شده است بیمه‌ی حوادث و مسئولیت در برابر دیگران داشته باشم."
+  ],
+  [
+   "۸. چشم‌پوشی از ادعا",
+   "تا جایی که قانون اجازه می‌دهد، از هر ادعا و شکایت علیه دراپ‌زون، مالکان، مدیران، مربیان، خلبانان، کارکنان و سازندگان تجهیزات برای آسیب یا خسارتی که از خطرهای عادی اسکای‌دایوینگ پیش بیاید، چشم‌پوشی می‌کنم. این بند مسئولیت ناشی از تقصیر عمدی یا سهل‌انگاری فاحش را از بین نمی‌برد."
+  ],
+  [
+   "۹. اطلاعات شخصی، عکس و فیلم",
+   "اجازه می‌دهم اطلاعات و مدارک من برای ثبت‌نام، ایمنی، بیمه و پیگیری پرش‌هایم نگه داشته شود و بین دراپ‌زون‌هایی که از برنامه‌ی Manifest استفاده می‌کنند مشترک باشد. عکس و فیلم پرش من بدون اجازه‌ی خودم برای تبلیغ منتشر نمی‌شود."
+  ],
+  [
+   "۱۰. خواندن و فهمیدن",
+   "این متن را تا آخر خواندم، آن را فهمیدم و با امضای خود، همه‌ی بندهای آن را می‌پذیرم. اگر سؤالی داشتم پیش از پرش از کادر دراپ‌زون پرسیده‌ام."
+  ]
+ ],
+ "en": [
+  [
+   "1. Voluntary participation",
+   "I take part in skydiving, ground training, flights in the jump aircraft and all related activities at this drop zone by my own free choice. Nobody has forced me, and I may decide not to jump at any time."
+  ],
+  [
+   "2. Known risks",
+   "I know that skydiving is inherently dangerous and that, even with sound equipment, proper training and every rule followed, it can lead to serious injury, disability or death. I accept risks such as a parachute malfunction or failure to open, collisions in the air or on landing, hard or off-target landings, sudden weather changes, aircraft accidents and human error (including errors by instructors, pilots and staff)."
+  ],
+  [
+   "3. Health declaration",
+   "I declare that I am physically and mentally fit to jump. I have none of the following, or if I have, I told the drop zone before jumping and have a doctor's approval: heart disease or uncontrolled blood pressure, epilepsy or fainting, insulin-dependent diabetes, lung disease or severe asthma, stroke, spine injury or surgery, repeated dislocation of the shoulder or other joints, surgery in the last six months, pregnancy, serious mental illness, or medication that reduces alertness. I understand that deciding whether I am fit is my own responsibility, and that I must tell the drop zone before my next jump if my health changes."
+  ],
+  [
+   "4. Alcohol and drugs",
+   "I will not take alcohol or drugs for at least 24 hours before jumping, and I will not jump while taking any medicine that affects alertness. The drop zone may stop me from jumping if it has any doubt."
+  ],
+  [
+   "5. Rules and staff decisions",
+   "I accept the drop zone's safety rules, my instructors' directions and the decision of the person in charge of operations about weather, wind, altitude, loads and equipment. If the staff stop or limit my jumping for safety, I will not object."
+  ],
+  [
+   "6. True information and equipment",
+   "Everything I have given about my identity, licences, number of jumps, currency, health and equipment is true. When I jump my own equipment I am responsible for its airworthiness, and its reserve repack and automatic activation device are in date. I will use rented equipment with care and pay for damage caused by my carelessness."
+  ],
+  [
+   "7. First aid and transfer to care",
+   "If I am injured or ill, I allow the drop zone staff to give first aid and to take me to a medical centre. The cost of treatment and transport is mine or my insurer's. I have been advised to hold accident and third-party liability insurance."
+  ],
+  [
+   "8. Waiver of claims",
+   "As far as the law allows, I give up any claim against the drop zone, its owners, managers, instructors, pilots, staff and equipment makers for injury or loss caused by the ordinary risks of skydiving. This does not remove liability for intentional wrongdoing or gross negligence."
+  ],
+  [
+   "9. Personal data, photos and video",
+   "I allow my details and documents to be kept for registration, safety, insurance and my jump records, and to be shared between the drop zones that use the Manifest app. Photos and video of my jumps will not be published for advertising without my permission."
+  ],
+  [
+   "10. Read and understood",
+   "I have read this text to the end, I understand it, and by signing I accept all of it. Any questions I had, I asked the drop zone staff before jumping."
+  ]
+ ],
+ "ru": [
+  [
+   "1. Добровольное участие",
+   "Я участвую в парашютных прыжках, наземной подготовке, полётах на самолёте для прыжков и всех связанных занятиях на этой дропзоне по собственному свободному выбору. Никто меня не принуждал, и я могу в любой момент отказаться от прыжка."
+  ],
+  [
+   "2. Известные риски",
+   "Я знаю, что парашютный спорт по своей природе опасен и даже при исправном снаряжении, правильной подготовке и соблюдении всех правил может привести к тяжёлой травме, инвалидности или смерти. Я принимаю такие риски, как отказ или нераскрытие парашюта, столкновения в воздухе или при приземлении, жёсткое приземление или приземление вне площадки, резкое изменение погоды, авиационные происшествия и человеческие ошибки (в том числе ошибки инструкторов, пилотов и персонала)."
+  ],
+  [
+   "3. Декларация о здоровье",
+   "Я заявляю, что физически и психически годен к прыжкам. У меня нет перечисленного ниже, а если есть, я сообщил об этом дропзоне до прыжка и имею одобрение врача: болезни сердца или неконтролируемое давление, эпилепсия или обмороки, инсулинозависимый диабет, болезни лёгких или тяжёлая астма, инсульт, травма или операция на позвоночнике, повторяющиеся вывихи плеча или других суставов, операция за последние шесть месяцев, беременность, тяжёлое психическое заболевание или лекарства, снижающие внимание. Я понимаю, что решение о своей годности — моя ответственность, и что я должен сообщить дропзоне до следующего прыжка, если моё здоровье изменится."
+  ],
+  [
+   "4. Алкоголь и наркотики",
+   "Я не буду употреблять алкоголь или наркотики как минимум за 24 часа до прыжка и не буду прыгать, принимая лекарства, влияющие на внимание. Дропзона может не допустить меня к прыжку при любом сомнении."
+  ],
+  [
+   "5. Правила и решения персонала",
+   "Я принимаю правила безопасности дропзоны, указания моих инструкторов и решения руководителя полётов о погоде, ветре, высоте, взлётах и снаряжении. Если персонал остановит или ограничит мои прыжки ради безопасности, я не буду возражать."
+  ],
+  [
+   "6. Достоверные сведения и снаряжение",
+   "Все сведения, которые я дал о своей личности, лицензиях, количестве прыжков, давности, здоровье и снаряжении, правдивы. Прыгая на своём снаряжении, я отвечаю за его исправность, а укладка запасного парашюта и страхующий прибор действительны. Я буду бережно пользоваться прокатным снаряжением и оплачу ущерб, причинённый по моей небрежности."
+  ],
+  [
+   "7. Первая помощь и доставка к врачу",
+   "Если я получу травму или заболею, я разрешаю персоналу дропзоны оказать первую помощь и доставить меня в медицинский центр. Расходы на лечение и транспорт несу я или мой страховщик. Мне рекомендовано иметь страховку от несчастного случая и ответственности перед третьими лицами."
+  ],
+  [
+   "8. Отказ от претензий",
+   "В пределах, допускаемых законом, я отказываюсь от любых претензий к дропзоне, её владельцам, руководителям, инструкторам, пилотам, персоналу и производителям снаряжения за травмы или убытки, вызванные обычными рисками парашютного спорта. Это не освобождает от ответственности за умышленные действия или грубую небрежность."
+  ],
+  [
+   "9. Персональные данные, фото и видео",
+   "Я разрешаю хранить мои данные и документы для регистрации, безопасности, страхования и учёта прыжков, а также передавать их между дропзонами, использующими программу Манифест. Фото и видео моих прыжков не будут публиковаться в рекламе без моего разрешения."
+  ],
+  [
+   "10. Прочитано и понято",
+   "Я прочитал этот текст до конца, понимаю его и, подписывая, принимаю его полностью. Все вопросы я задал персоналу дропзоны до прыжка."
+  ]
+ ],
+ "zh": [
+  [
+   "1. 自愿参加",
+   "我出于自己的自由选择，参加本跳伞区的跳伞、地面训练、跳伞飞机飞行及所有相关活动。没有人强迫我，我可以随时决定不跳。"
+  ],
+  [
+   "2. 已知风险",
+   "我知道跳伞本身具有危险性，即使装备完好、训练得当并遵守所有规则，仍可能导致重伤、残疾或死亡。我接受以下风险：降落伞故障或未打开、空中或着陆时相撞、硬着陆或偏离目标着陆、天气突变、飞机事故以及人为失误（包括教练、飞行员和工作人员的失误）。"
+  ],
+  [
+   "3. 健康声明",
+   "我声明本人身体和精神状况适合跳伞。我没有下列情况；如有，我已在跳伞前告知跳伞区并取得医生同意：心脏病或未控制的高血压、癫痫或晕厥、依赖胰岛素的糖尿病、肺病或严重哮喘、中风、脊柱损伤或手术、肩部或其他关节反复脱臼、近六个月内做过手术、怀孕、严重精神疾病，或服用降低警觉性的药物。我理解判断自己是否适合跳伞是我本人的责任，如健康状况发生变化，须在下次跳伞前告知跳伞区。"
+  ],
+  [
+   "4. 酒精与药物",
+   "跳伞前至少 24 小时内我不饮酒、不使用毒品，服用影响警觉性的药物期间不跳伞。如有任何疑问，跳伞区可以不让我跳。"
+  ],
+  [
+   "5. 规则与工作人员的决定",
+   "我接受跳伞区的安全规则、教练的指示，以及运行负责人关于天气、风、高度、架次和装备的决定。如工作人员出于安全原因停止或限制我跳伞，我不会提出异议。"
+  ],
+  [
+   "6. 真实信息与装备",
+   "我所提供的身份、执照、跳伞次数、时效、健康和装备信息均属实。使用自有装备时，我对其适航性负责，备份伞折叠和自动开伞器均在有效期内。我会爱护租用装备，并赔偿因我疏忽造成的损坏。"
+  ],
+  [
+   "7. 急救与送医",
+   "如我受伤或生病，我同意跳伞区工作人员实施急救并送我到医疗机构。治疗与交通费用由我本人或我的保险公司承担。我已被建议购买意外险和第三者责任险。"
+  ],
+  [
+   "8. 放弃索赔",
+   "在法律允许的范围内，我放弃因跳伞一般风险造成的伤害或损失而向跳伞区及其所有者、管理人员、教练、飞行员、工作人员和装备制造商提出的任何索赔。这不免除故意不当行为或重大过失的责任。"
+  ],
+  [
+   "9. 个人数据、照片与视频",
+   "我同意为注册、安全、保险和跳伞记录保存我的资料与文件，并在使用舱单程序的跳伞区之间共享。未经我同意，我的跳伞照片和视频不会用于广告发布。"
+  ],
+  [
+   "10. 已阅读并理解",
+   "我已读完本文本并理解其内容，签字即表示全部接受。我的任何问题都已在跳伞前向跳伞区工作人员提出。"
+  ]
+ ],
+ "ar": [
+  [
+   "1. المشاركة الطوعية",
+   "أشارك في القفز بالمظلات والتدريب الأرضي والطيران في طائرة القفز وكل الأنشطة المتعلقة بها في منطقة القفز هذه باختياري الحر. لم يجبرني أحد، ويمكنني أن أقرر عدم القفز في أي وقت."
+  ],
+  [
+   "2. المخاطر المعروفة",
+   "أعلم أن القفز بالمظلات خطير بطبيعته، وأنه حتى مع سلامة المعدات وحسن التدريب واتباع كل القواعد قد يؤدي إلى إصابة خطيرة أو إعاقة أو وفاة. أقبل مخاطر مثل عطل المظلة أو عدم انفتاحها، والاصطدام في الجو أو عند الهبوط، والهبوط العنيف أو خارج المكان المحدد، وتغير الطقس المفاجئ، وحوادث الطائرة، والخطأ البشري (ومنه أخطاء المدربين والطيارين والعاملين)."
+  ],
+  [
+   "3. الإقرار الصحي",
+   "أقر بأنني لائق بدنيًا ونفسيًا للقفز. ليس لدي أي مما يلي، وإن كان لدي فقد أبلغت منطقة القفز قبل القفز ولدي موافقة الطبيب: أمراض القلب أو ارتفاع ضغط غير منضبط، الصرع أو الإغماء، السكري المعتمد على الإنسولين، أمراض الرئة أو الربو الشديد، السكتة الدماغية، إصابة العمود الفقري أو جراحته، الخلع المتكرر للكتف أو مفاصل أخرى، جراحة خلال الأشهر الستة الماضية، الحمل، مرض نفسي شديد، أو أدوية تقلل الانتباه. أفهم أن تقرير لياقتي مسؤوليتي، وأن علي إبلاغ منطقة القفز قبل قفزتي التالية إذا تغيرت صحتي."
+  ],
+  [
+   "4. الكحول والمخدرات",
+   "لن أتناول الكحول أو المخدرات قبل القفز بأربع وعشرين ساعة على الأقل، ولن أقفز وأنا أتناول دواءً يؤثر في الانتباه. يجوز لمنطقة القفز منعي من القفز عند أي شك."
+  ],
+  [
+   "5. القواعد وقرارات العاملين",
+   "أقبل قواعد السلامة في منطقة القفز وتوجيهات مدربيّ وقرار مسؤول العمليات بشأن الطقس والرياح والارتفاع والرحلات والمعدات. إذا أوقف العاملون قفزي أو قيّدوه حفاظًا على السلامة فلن أعترض."
+  ],
+  [
+   "6. صحة المعلومات والمعدات",
+   "كل ما قدمته عن هويتي ورخصي وعدد قفزاتي وحداثتي وصحتي ومعداتي صحيح. عندما أقفز بمعداتي الخاصة أكون مسؤولًا عن صلاحيتها، وطيّ المظلة الاحتياطية وجهاز الفتح التلقائي ساريان. سأستخدم المعدات المستأجرة بعناية وأدفع ثمن ما يتلف بإهمالي."
+  ],
+  [
+   "7. الإسعافات الأولية والنقل للعلاج",
+   "إذا أُصبت أو مرضت فأسمح لعاملي منطقة القفز بتقديم الإسعافات الأولية ونقلي إلى مركز طبي. تكاليف العلاج والنقل علي أو على شركة تأميني. وقد نُصحت بالحصول على تأمين ضد الحوادث والمسؤولية تجاه الغير."
+  ],
+  [
+   "8. التنازل عن المطالبات",
+   "بالقدر الذي يسمح به القانون، أتنازل عن أي مطالبة ضد منطقة القفز ومالكيها ومديريها ومدربيها وطياريها وعامليها وصانعي المعدات عن إصابة أو خسارة سببتها المخاطر العادية للقفز بالمظلات. لا يرفع هذا المسؤولية عن الخطأ المتعمد أو الإهمال الجسيم."
+  ],
+  [
+   "9. البيانات الشخصية والصور والفيديو",
+   "أسمح بحفظ بياناتي ومستنداتي للتسجيل والسلامة والتأمين وسجل قفزاتي، وبمشاركتها بين مناطق القفز التي تستخدم برنامج المانيفست. لن تُنشر صور قفزاتي ومقاطعها في الإعلانات دون إذني."
+  ],
+  [
+   "10. قرأت وفهمت",
+   "قرأت هذا النص حتى نهايته وفهمته، وبتوقيعي أقبله كاملًا. وقد سألت عاملي منطقة القفز عن كل ما لدي من أسئلة قبل القفز."
+  ]
+ ]
 };
