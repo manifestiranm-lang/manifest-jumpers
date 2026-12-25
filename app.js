@@ -46,7 +46,7 @@ const GMONTHS = ["January", "February", "March", "April", "May", "June", "July",
 
 /* ---------- texts ---------- */
 const LBL = {
-  title: ["ثبت‌نام", "Registration"], tag: ["همین‌جا ثبت‌نام کنید؛ بعد از بررسی، حساب شما فعال می‌شود", "Register here; your account is activated after a review"],
+  title: ["ثبت‌نام", "Sign-up form"], tag: ["همین‌جا ثبت‌نام کنید؛ بعد از بررسی، حساب شما فعال می‌شود", "Register here; your account is activated after a review"],
   intro: ["اطلاعات خود را کامل و دقیق وارد کنید. پس از ارسال، مسئول Manifest آن را بررسی می‌کند و در صورت تأیید، حساب شما فعال می‌شود. فیلدهای دارای ستاره لازم هستند.", "Fill in your details completely and accurately. After you send them, the Manifest staff reviews them and, if everything is fine, activates your account. Fields marked with * are required."],
   send: ["ارسال ثبت‌نام", "Send registration"], sending: ["در حال ارسال…", "Sending…"], uploading: ["در حال بارگذاری مدارک…", "Uploading documents…"],
   sec_account: ["حساب کاربری", "Account"], sec_personal: ["اطلاعات شخصی", "Personal details"], sec_emerg: ["تماس اضطراری", "Emergency contact"],
@@ -105,7 +105,15 @@ const LBL = {
   fail: ["ارسال انجام نشد. اینترنت را بررسی کنید و دوباره امتحان کنید.", "Could not send. Check your internet and try again."], failFiles: ["اطلاعات ثبت شد ولی بارگذاری بعضی مدارک انجام نشد. دوباره دکمه‌ی ارسال را بزنید.", "Your details were saved, but some documents did not upload. Press send again."],
   doneTitle: ["ثبت‌نام شما ارسال شد", "Your registration was sent"], doneText: ["اطلاعات شما برای بررسی ارسال شد. بعد از بررسی مسئول، نتیجه (تأیید، یا مواردی که باید اصلاح شوند) به ایمیل شما فرستاده می‌شود. این کد پیگیری را نگه دارید:", "Your details were sent for review. The result (approved, or what needs fixing) will be emailed to you. Keep this reference code:"], doneUser: ["نام کاربری شما:", "Your username:"], again: ["ثبت‌نام جدید", "New registration"], badDz: ["این دراپ‌زون پیدا نشد. صفحه را دوباره باز کنید و دراپ‌زون را انتخاب کنید.", "This drop zone was not found. Reload the page and choose the drop zone again."], busy: ["الان درخواست‌های زیادی رسیده است. چند دقیقهٔ دیگر دوباره بفرستید.", "Too many requests right now. Please try again in a few minutes."],
 };
-const t = (k) => (LBL[k] ? LBL[k][L === "fa" ? 0 : 1] : k);
+/* The second (own-language) name fields follow the language the person picked: Persian, Arabic, Russian or Chinese.
+   Someone who picks English is asked for the English name only. */
+const NL = () => window.MF_UL || (L === "fa" ? "fa" : "");
+const NAT = {
+  ar: { firstFa: "الاسم (بالعربية)", lastFa: "اسم العائلة (بالعربية)", fatherFa: "اسم الأب (بالعربية)", emergencyNameFa: "اسم الشخص (بالعربية)" },
+  ru: { firstFa: "Имя (по-русски)", lastFa: "Фамилия (по-русски)", fatherFa: "Отчество / имя отца (по-русски)", emergencyNameFa: "Имя контакта (по-русски)" },
+  zh: { firstFa: "名（中文）", lastFa: "姓（中文）", fatherFa: "父亲姓名（中文）", emergencyNameFa: "联系人姓名（中文）" },
+};
+const t = (k) => (NAT[NL()] && NAT[NL()][k]) || (LBL[k] ? LBL[k][L === "fa" ? 0 : 1] : k);
 
 /* option lists: [value, fa, en] (the value is what the Manifest app stores) */
 const O = (list) => list.map((x) => (Array.isArray(x) ? x : [x, x, x]));
@@ -290,10 +298,10 @@ function stepHtml(id) {
   const iran = val("nationalityType") === "Iranian", c = cat();
   switch (id) {
     case "personal": return `<span class="l" style="display:block;font-size:13.5px;color:#d5ddcb;margin-bottom:6px">${t("nationalityType")}</span>${SEG("nationalityType", OPT.nationalityType)}<div class="grid">${iran ? IN("nationalId", { req: 1, ltr: 1, m: "id", hint: "idUser" }) : IN("passportNumber", { req: 1, ltr: 1, m: "upper", hint: "idUser" }) + IN("nationalityCountry", { req: 1 })}</div>
-      <div class="grid">${IN("firstFa", { req: 1 })}${IN("lastFa", { req: 1 })}${IN("firstEn", { req: 1, ltr: 1 })}${IN("lastEn", { req: 1, ltr: 1 })}${IN("fatherFa", { req: 1 })}${IN("fatherEn", { req: 1, ltr: 1 })}
+      <div class="grid">${NL() ? IN("firstFa", { req: 1 }) + IN("lastFa", { req: 1 }) : ""}${IN("firstEn", { req: 1, ltr: 1 })}${IN("lastEn", { req: 1, ltr: 1 })}${NL() ? IN("fatherFa", { req: 1 }) : ""}${IN("fatherEn", { req: 1, ltr: 1 })}
       ${DDC("gender", { req: 1, opts: OPT.gender })}${DATE("birthDate", { req: 1 })}${RO("age", "age")}${IN("phone", { req: 1, type: "tel", ltr: 1, m: "tel", ac: "tel" })}${IN("email", { type: "email", ltr: 1, ac: "email", m: "" })}${IN("heightCm", { req: 1 })}${IN("weightKg", { req: 1 })}${RO("bmi", "bmi")}</div>
       <div class="file-grid">${FILEX("photo", t("f_photo"), "", docReq("photo"))}${iran ? `<div class="idpair"><span class="l${docReq("nationalId") ? " req" : ""}">${t("f_nationalId").replace(/\s*\(.*\)/, "")}</span><div class="idbtns">${FILEX("nationalId", t("front"), "", docReq("nationalId"))}${FILEX("nationalIdBack", t("backSide"), "", docReq("nationalId"))}</div></div>` : FILEX("passport", t("f_passport"), "", docReq("passport"))}</div>`;
-    case "emerg": return `<div class="grid">${IN("emergencyNameFa", { req: 1 })}${IN("emergencyNameEn", { req: 1, ltr: 1 })}${IN("emergencyPhone", { req: 1, type: "tel", ltr: 1, m: "tel" })}${DDC("emergencyRelation", { req: 1, opts: OPT.rel })}${DDC("bloodType", { req: 1, opts: OPT.blood })}</div>
+    case "emerg": return `<div class="grid">${NL() ? IN("emergencyNameFa", { req: 1 }) : ""}${IN("emergencyNameEn", { req: 1, ltr: 1 })}${IN("emergencyPhone", { req: 1, type: "tel", ltr: 1, m: "tel" })}${DDC("emergencyRelation", { req: 1, opts: OPT.rel })}${DDC("bloodType", { req: 1, opts: OPT.blood })}</div>
       <small class="hint">${t("btHint")}</small><div class="file-grid">${FILEX("bloodTest", t("f_bloodTest"), docReq("bloodTest") ? "" : t("n_medical"), docReq("bloodTest"))}</div>`;
     case "type": return `<div class="typecards${c ? " picked" : ""}">${[["Skydiver", "sky", "t_sky"], ["Student", "stu", "t_stu"], ["Tandem Passenger", "tan", "t_tan"]].map(([v, ic, k]) => `<button type="button" class="tcard${c === v ? " on" : ""}" data-seg="skydiverCategory" data-v="${v}"><span class="tic">${ICON[ic]}</span><b>${t(k)}</b><small>${t(k + "_d")}</small></button>`).join("")}</div>`;
     case "lic": { const ext = S.v.extraLicenses.map((e, i) => `<div class="row2"><div class="f" style="margin:0"><span class="l">${t("authority")}</span><button type="button" class="dd-btn" data-ext-dd="${i}"><span class="v">${esc(ol(OPT.org, e.authority))}</span><i class="chev"></i></button></div><label class="f" style="margin:0"><span class="l">${t("number")}</span><input type="text" data-ext="${i}" data-f="number" class="ltr" value="${esc(e.number)}"></label><button type="button" class="btn" data-rm="${i}">${t("remove")}</button></div>${FILEX("license" + (i + 2), flabel("license" + (i + 2)), t("n_licenseX"), docReq("license"))}`).join("");
@@ -354,7 +362,7 @@ function stepProblems(id) {
   if (id === "personal") {
     need(iran ? "nationalId" : "passportNumber"); if (!iran) need("nationalityCountry");
     const u = username(); if (u && (iran ? !/^\d{10}$/.test(u) : (u.length < 5 || u.length > 30))) { P_.push(t("idBad")); S.bad.add(iran ? "nationalId" : "passportNumber"); }
-    ["firstFa", "lastFa", "fatherFa", "firstEn", "lastEn", "fatherEn", "gender", "birthDate", "phone", "heightCm", "weightKg"].forEach(need);
+    (NL() ? ["firstFa", "lastFa", "fatherFa"] : []).concat(["firstEn", "lastEn", "fatherEn", "gender", "birthDate", "phone", "heightCm", "weightKg"]).forEach(need);
     if (val("email") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(val("email")).trim())) { P_.push(`${t("email")}: ${t("emailBad")}`); S.bad.add("email"); }
     const hc = num("heightCm"), wk = num("weightKg");
     if (hc !== null && !(hc >= 50 && hc <= 260)) { P_.push(`${t("heightCm")}: 50 – 260`); S.bad.add("heightCm"); }
@@ -363,7 +371,7 @@ function stepProblems(id) {
     if (iran && docReq("nationalId")) { needFile("nationalId", `${t("f_nationalId")}`); needFile("nationalIdBack", t("f_nationalIdBack")); }
     if (!iran && docReq("passport")) needFile("passport", t("f_passport"));
   }
-  if (id === "emerg") { ["emergencyNameFa", "emergencyNameEn", "emergencyPhone", "emergencyRelation", "bloodType"].forEach(need); if (docReq("bloodTest")) needFile("bloodTest", t("f_bloodTest")); }
+  if (id === "emerg") { (NL() ? ["emergencyNameFa"] : []).concat(["emergencyNameEn", "emergencyPhone", "emergencyRelation", "bloodType"]).forEach(need); if (docReq("bloodTest")) needFile("bloodTest", t("f_bloodTest")); }
   if (id === "type" && !c) P_.push(`${t("skydiverCategory")}: ${t("required")}`);
   if (id === "lic") {
     if (val("licenseType") === "E" && val("organization") !== "APF (Australia)") { P_.push(t("licE")); S.bad.add("licenseType"); }
@@ -672,6 +680,8 @@ function buildData() {
   const c = cat(), d = {}; const SIZEKEYS = /^(phone|emergencyPhone|nationalId|passportNumber|mainSize|rentalLastCanopySize)$/;
   const put = (k) => { let v = S.v[k]; if (v === "" || v == null) return; if (typeof v === "string") { v = SIZEKEYS.test(k) ? toLatin(v).trim() : v.trim(); if (v === "") return; if (NUMERIC.has(k) && !SIZEKEYS.test(k)) v = Number(toLatin(v)); } d[k] = v; };
   ["nationalityType", "firstFa", "lastFa", "fatherFa", "firstEn", "lastEn", "fatherEn", "gender", "birthDate", "bloodType", "phone", "email", "heightCm", "weightKg", "emergencyNameFa", "emergencyNameEn", "emergencyPhone", "emergencyRelation", "skydiverCategory", "medicalType", "medicalExpiry", "medicalNotes", "insuranceProvider", "insurancePolicyNumber", "insuranceExpiry"].forEach(put);
+  if (!NL()) { delete d.firstFa; delete d.lastFa; delete d.fatherFa; delete d.emergencyNameFa; }
+  d.nameLang = NL();
   if (val("nationalityType") === "Iranian") put("nationalId"); else { put("passportNumber"); put("nationalityCountry"); }
   if (c === "Student") { put("studentTraining"); put("instructorName"); } if (c === "Tandem Passenger") d.tandemPurpose = "Tandem Fun Jumper";
   if (c !== "Tandem Passenger") {
