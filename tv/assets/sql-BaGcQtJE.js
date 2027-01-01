@@ -1,0 +1,1 @@
+var e=class e{static async load(t){return new e}async execute(e,t){return{rowsAffected:0,lastInsertId:0}}async select(e,t){return[]}async close(){return!0}};export{e as t};
